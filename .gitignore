@@ -1,9 +1,9 @@
 .godot/
-assets/pokemon/
-assets/fonts/
 build/
-*.keystore
-*.jks
 *.apk
 *.aab
+*.jks
+*.keystore
+__pycache__/
+assets/fonts/*-full.ttf
 .DS_Store
