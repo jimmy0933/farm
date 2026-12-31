@@ -29,7 +29,7 @@ func _draw():
 	safe_rect(); var W := size.x; var H := size.y; var x0 := ins.x; var x1 := W - ins.z; btn.clear()
 	bar(Rect2(x0 + 4, 20, 250, 20), g.hp / g.max_hp(), HOT); label(Vector2(x0 + 4, 66), "生命 %d / %d" % [ceili(g.hp), g.max_hp()], 19)
 	radar(Vector2(x0 + 66, 146))
-	label(Vector2(W / 2, 40), "第 %d 波" % g.wave.n, 34, BONE, 1, big); var r: int = g.foes.size() + g.wave.left + (1 if g.wave.boss != "" else 0); label(Vector2(W / 2, 64), "剩下 %d 隻" % r if r else "清場完成", 18, BONE, 1)
+	label(Vector2(W / 2, 40), "第 %d 關" % g.wave.n, 34, BONE, 1, big); var r: int = g.foes.size() + g.wave.left + (1 if g.wave.boss != "" else 0); label(Vector2(W / 2, 64), "剩下 %d 隻" % r if r else "清場完成", 18, BONE, 1)
 	var pr := Rect2(x1 - 58, 14, 58, 52); btn.pause = pr; draw_style_box(box(Color(DEEP, .8)), pr); for i in 2: draw_rect(Rect2(pr.position + Vector2(19 + i * 13, 15), Vector2(7, 22)), BONE)
 	label(Vector2(x1 - 74, 44), sep(g.score), 34, BONE, 2, big); if g.combo > 2: label(Vector2(x1 - 74, 70), "連殺 %d  ×%s" % [g.combo, str(g.mult())], 19, GOLD, 2)
 	for e in g.foes: if e.boss: label(Vector2(W / 2, 98), e.b.n, 20, BONE, 1); bar(Rect2(W / 2 - 230, 108, 460, 12), e.hp / e.mx, Color("b6e04a")); break
@@ -100,9 +100,9 @@ func show_mode():
 	for c in panel.get_children(): c.queue_free()
 	match g.mode:
 		"menu":
-			safe_rect(); var v := VBoxContainer.new(); v.position = Vector2(ins.x + 44, 40); v.add_theme_constant_override("separation", 14); panel.add_child(v); v.add_child(lab("怪獸墓園 3D", 92, big)); v.add_child(lab("墳土鬆動，牠們正朝你走來。\n舉槍、瞄準頭部，守住十波屍潮。", 23)); var bs := [but("開始射擊", func(): g.new_game(), true)]
-			if g.check.get("wave", 1) > 1: bs.append(but("繼續第 %d 波" % g.check.wave, func(): g.new_game(g.check)))
-			bs.append(but("設定", func(): settings(func(): show_mode()))); var h := row(bs); h.alignment = BoxContainer.ALIGNMENT_BEGIN; v.add_child(h); if g.best.score > 0: v.add_child(lab("最高分 %s，最遠第 %d 波" % [sep(g.best.score), g.best.wave], 20, null, GOLD))
+			safe_rect(); var v := VBoxContainer.new(); v.position = Vector2(ins.x + 44, 40); v.add_theme_constant_override("separation", 14); panel.add_child(v); v.add_child(lab("怪獸墓園 3D", 92, big)); v.add_child(lab("墳土鬆動，牠們正朝你走來。\n舉槍、瞄準頭部，闖過五張地圖、二十五關。", 23)); var bs := [but("開始射擊", func(): g.new_game(), true)]
+			if g.check.get("wave", 1) > 1: bs.append(but("繼續第 %d 關" % g.check.wave, func(): g.new_game(g.check)))
+			bs.append(but("選地圖", maps)); bs.append(but("設定", func(): settings(func(): show_mode()))); var h := row(bs); h.alignment = BoxContainer.ALIGNMENT_BEGIN; v.add_child(h); if g.best.score > 0: v.add_child(lab("最高分 %s，最遠第 %d 關" % [sep(g.best.score), g.best.wave], 20, null, GOLD))
 			var b := PanelContainer.new(); var st := box(Color(INK, .82), 0); st.set_content_margin_all(12); b.add_theme_stylebox_override("panel", st); b.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE); b.grow_vertical = GROW_DIRECTION_BEGIN; b.add_child(row([lab("點畫面：射向該處", 20), lab("按住：連續射擊", 20), lab("左下拖曳：移動", 20), lab("其他地方拖曳：轉視角", 20)], 40)); panel.add_child(b)
 		"pause": sheet([lab("暫停", 66, big), lab("點哪裡就打哪裡，按住不放會連續射擊。\n左下角拖曳移動，推到底會奔跑；其他地方拖曳轉視角。", 22), row([but("繼續", func(): g.resume(), true), but("設定", func(): settings(func(): show_mode())), but("回主畫面", func(): g.menu())])])
 		"up": cards()
@@ -122,14 +122,25 @@ func cards():
 		var i := TextureRect.new(); i.texture = load("res://assets/icons/%s.svg" % k); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = Vector2(0, 104); i.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(i)
 		for z in [[Data.UP[k].n, 29], [Data.UP[k].d, 20], ["目前等級 %d" % g.lv(k) if g.lv(k) else "尚未擁有", 17]]: var l := lab(z[0], z[1], null, INK if z[1] != 17 else Color("4b5b50")); l.add_theme_constant_override("outline_size", 0); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l)
 		b.pressed.connect(func(): if Time.get_ticks_msec() - t0 > 400 and g.mode == "up": g.sfx.play("pick"); g.pick(k)); cs.append(b)
-	sheet([lab("挑一項強化", 62, big), lab("第 %d 波清場，下一波%s。" % [g.wave.n, "有魔王出現" if (int(g.wave.n) + 1) % 5 == 0 else "更兇猛"], 22), row(cs, 20)])
+	sheet([lab("挑一項強化", 62, big), lab("第 %d 關完成，下一關%s。" % [g.wave.n, "前往" + Data.MAPS[Data.map_of(g.wave.n + 1)].n if int(g.wave.n) % 5 == 0 else ("有魔王出現" if int(g.wave.n) % 5 == 4 else "更兇猛")], 22), row(cs, 20)])
 func show_end(rec: bool):
 	for c in panel.get_children(): c.queue_free()
 	var st := []
-	for q in [[sep(g.score), "分數"], [str(g.kills), "擊殺"], [str(g.heads), "爆頭"], [str(g.wave.n), "波數"]]: 
+	for q in [[sep(g.score), "分數"], [str(g.kills), "擊殺"], [str(g.heads), "爆頭"], [str(g.wave.n), "關卡"]]: 
 		var v := VBoxContainer.new(); st.append(v)
 		for z in [[q[0], 52, big], [q[1], 19, txt]]: var l := lab(z[0], z[1], z[2]); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
-	if g.won: sheet([lab("天亮了，墓園守住了", 64, big), lab("殭屍王倒下，屍潮退去。想看看自己能撐多久，就繼續挑戰無盡模式。", 22), row(st, 54), row([but("無盡模式", go_endless, true), but("回主畫面", to_menu)])])
-	else: sheet([lab("你被怪獸淹沒了", 64, big), lab("新的最高分！" if rec else "最高分 " + sep(g.best.score), 22, null, GOLD), row(st, 54), row([but("再戰第 %d 波" % g.wave.n, func(): g.new_game(g.check), true), but("從頭開始", func(): g.new_game()), but("回主畫面", func(): g.menu())])])
+	if g.won: sheet([lab("你打敗所有魔王了", 64, big), lab("殭屍王倒下，屍潮退去。想看看自己能撐多久，就繼續挑戰無盡模式。", 22), row(st, 54), row([but("無盡模式", go_endless, true), but("回主畫面", to_menu)])])
+	else: sheet([lab("你被怪獸淹沒了", 64, big), lab("新的最高分！" if rec else "最高分 " + sep(g.best.score), 22, null, GOLD), row(st, 54), row([but("再戰第 %d 關" % g.wave.n, func(): g.new_game(g.check), true), but("從頭開始", func(): g.new_game()), but("回主畫面", func(): g.menu())])])
 func go_endless(): g.won = false; g.endless = true; g.set_mode("up")
 func to_menu(): g.check = {}; g.save(); g.menu()
+func maps():
+	for c in panel.get_children(): c.queue_free()
+	var cs := []
+	for i in Data.MAPS.size():
+		var m: Dictionary = Data.MAPS[i]; var b := Button.new(); b.focus_mode = FOCUS_NONE; b.custom_minimum_size = Vector2(216, 300); b.clip_contents = true; b.name = "map%d" % i
+		for q in ["normal", "hover", "pressed"]: var st := box(Color(m.c).darkened(.35) if q != "pressed" else Color(m.c), 14); st.border_width_bottom = 8; st.border_color = Color(m.c).darkened(.65); b.add_theme_stylebox_override(q, st)
+		var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 10); v.mouse_filter = MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", 6); b.add_child(v)
+		var t := TextureRect.new(); t.texture = load("res://assets/maps/%d.jpg" % i); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; t.custom_minimum_size = Vector2(0, 150); t.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(t)
+		for z in [[m.n, 27], ["第 %d 到 %d 關" % [i * 5 + 1, i * 5 + 5], 18], ["魔王：" + Data.FOE[m.boss].n, 17]]: var l := lab(z[0], z[1]); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+		b.pressed.connect(func(): g.sfx.play("ui"); g.start_map(i)); cs.append(b)
+	sheet([lab("選地圖", 60, big), row(cs, 14), row([but("返回", func(): show_mode())])])

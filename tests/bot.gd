@@ -1,5 +1,5 @@
 extends Node
-## 機器人玩完整場：god=1 驗證 12 波都能推進；god=0 粗估難度
+## 機器人玩完整場：god=1 驗證 26 關都能推進；god=0 粗估難度
 func _ready():
 	await get_tree().process_frame
 	var god := "god" in OS.get_cmdline_user_args(); var g: Game = load("res://main.tscn").instantiate(); add_child(g); g.set_process(false); g.new_game(); var st := 0; var log_ := []; var t0 := Time.get_ticks_msec()
@@ -18,7 +18,7 @@ func _ready():
 			if st % 60 == 0: await get_tree().process_frame
 		elif g.mode == "up":
 			log_.append("%d:%ds/hp%d" % [g.wave.n, st * .033, g.hp]); st = 0
-			if g.wave.n >= 12: break
+			if g.wave.n >= 26: break
 			g.pick(Data.UP.keys().filter(func(k): return g.lv(k) < Data.UP[k].max).pick_random())
 		elif g.mode == "over":
 			log_.append("WIN" if g.won else "DEAD@%d" % g.wave.n)

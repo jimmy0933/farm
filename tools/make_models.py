@@ -128,14 +128,14 @@ def save(name,surfs,bones=None,soft=.03,pad=.05,bounds=None):
 # ================= 人形怪 =================
 B=dict(root=0,chest=1,head=2,jaw=3,uaL=4,faL=5,uaR=6,faR=7,thL=8,shL=9,thR=10,shR=11)
 def humanoid(o):
-    s=o.get('s',1.);wd=o.get('w',1.);t=o.get('t',1.);hs=o.get('hs',1.2);sk,sk2=o['skin'];body=Surf('body',.0095*s,o.get('tris',9000),bump=.0022*s,bf=26/s,lod=2600,ao=s)
+    s=o.get('s',1.);wd=o.get('w',1.);t=o.get('t',1.);hs=o.get('hs',1.2);sk,sk2=o['skin'];body=Surf('body',.0095*s,o.get('tris',9000),bump=o.get('bump',.0022)*s,bf=o.get('bf',26)/s,lod=2600,ao=s)
     P=lambda x,y,z:(x*s,y*s,z*s);sx=.2*wd;hx=.1*wd
     J={'root':P(0,.95,0),'chest':P(0,1.1,0),'head':P(0,1.5,.05),'jaw':P(0,1.6,.06)}
     for sd,n in((-1,'L'),(1,'R')):J['ua'+n]=P(sd*sx,1.42,.01);J['fa'+n]=P(sd*(sx+.045),1.3,.27);J['th'+n]=P(sd*hx,.92,0);J['sh'+n]=P(sd*(hx+.015),.51,.02)
     a=lambda f,c=sk,b='chest',k=.05,**kw:body.add(f,c,B[b],k*s,**{'col2':sk2,'rough':.62,**kw})
     # 軀幹
     T=[ell(P(0,1.33,.0),P(.165*wd,.17,.115*t)),ell(P(0,1.16,.005),P(.125*wd*o.get('belly',1),.15,.09*t*o.get('belly',1))),cap(P(-sx*.8,1.42,-.01),P(sx*.8,1.42,-.01),.062*s*t)]
-    a(T[0],k=.0);a(T[1]);a(T[2]);hip=ell(P(0,.95,0),P(.14*wd,.1,.105*t));a(hip,b='root',k=.07)
+    co=o.get('core',sk);a(T[0],co,k=.0);a(T[1],co);a(T[2]);hip=ell(P(0,.95,0),P(.14*wd,.1,.105*t));a(hip,b='root',k=.07)
     a(cap(P(0,1.42,.0),P(0,1.54,.05),.058*s*o.get('neck',1),.05*s*o.get('neck',1)),k=.05)
     if o.get('gut'):g=ell(P(0,1.1,.1),P(*o['gut']));T.append(g);a(g,k=.08)
     if o.get('ribs'):
@@ -155,8 +155,8 @@ def humanoid(o):
         a(ell(P(sd*(hx+.025),.045,.055),P(.05*lg,.045,.125)),o.get('shoe','#2a211c'),b='sh'+n,k=.03 if not o.get('shoe') else .005,rough=.5,col2='#17120f')
     # 頭
     c=np.array(P(0,1.66,.085));h=s*hs;Q=lambda x,y,z:tuple(c+np.array([x,y,z])*h);R=lambda *r:tuple(np.array(r)*h);hd=lambda f,col=sk,k=.03,b='head',**kw:a(f,col,b,k*hs,**kw)
-    hd(ell(Q(0,.035,-.015),R(.095,.108,.115)),k=.03);hd(ell(Q(0,-.02,.04),R(.07,.085,.07)),k=.04);hd(cap(Q(-.05,.043,.082),Q(.05,.043,.082),.019*h),k=.02)
-    for x in(-1,1):hd(sph(Q(x*.052,-.018,.075),.022*h),k=.025);hd(ell(Q(x*.1,.0,-.01),R(.012,.032,.022)),k=.012)
+    hd(ell(Q(0,.035,-.015),R(.095,.108,.115)),k=.03);fc=o.get('face',sk);hd(ell(Q(0,-.02,.04),R(.07,.085,.07)),fc,k=.04);hd(cap(Q(-.05,.043,.082),Q(.05,.043,.082),.019*h),fc,k=.02)
+    for x in(-1,1):hd(sph(Q(x*.052,-.018,.075),.022*h),fc,k=.025);hd(ell(Q(x*.1,.0,-.01),R(.012,.032,.022)),k=.012)
     hd(ell(Q(0,-.098,.045),R(.055,.03,.062)),k=.022,b='jaw')
     dk='#1b0d10'
     if o.get('cyclops'):hd(sph(Q(0,.02,.112),.043*h),dk,k=.012,sub=True,col2=dk)
@@ -393,7 +393,221 @@ def guns():
     def launcher(m,p,h,g):
         p.add(cyl((0,.03,-.16),.056,.42,.006,2),'#5b6838',col2='#39431f',nf=9).add(cyl((0,.03,-.62),.045,.12,.002,2),'#111111',0,0,sub=True);[m.add(cyl((0,.03,z),.063,.017,.005,2),M) for z in(-.56,-.3,.0,.22)];m.add(box((-.07,.1,-.16),(.012,.026,.05),.004),D).add(box((-.055,.085,-.16),(.02,.006,.02),.002),D);p.add(box((0,-.085,-.02),(.016,.055,.024),.009,rot(-.2)),'#23272a').add(box((0,-.075,-.3),(.016,.045,.022),.009),'#23272a');g.add(box((-.07,.104,-.212),(.008,.018,.003),.001),'#ff8a20',cf=lambda q:np.tile(A(1,.35,.05),(len(q),1)));p.add(cap((0,.03,-.52),(0,.03,-.64),.042,.008),'#b83a1c',col2='#7a2412');fist(h,(0,-.09,-.01),(.1,-.3,.4));fist(h,(0,-.08,-.3),(-.27,-.33,.14),-1)
     go('gun_rocket',launcher,((-.36,-.42,-.68),(.2,.15,.48)));return ' | '.join(r)
-JOBS=dict(walker=walker,walker2=walker2,runner=runner,brute=brute,king=king,troll=troll,spitter=spitter,bat=bat,slime=slime,crypt=crypt,lamp=lamp,fence=fence,pillar=pillar,barrel=barrel,pumpkin=pumpkin,rock=rock,loot=loot,guns=guns)
+# ================= 其他地圖的怪物 =================
+def glowc(*c):return lambda p:np.tile(A(*c),(len(p),1))
+def mummy():
+    def ex(o,S,a,P,Q,R,J,s,h):
+        r=np.random.default_rng(3);w='#d8c9a0';w2='#a08c62'
+        for i in range(9):a(tor(P(0,1.0+i*.055,.0),.135+.03*np.sin(i*.5),.02),w,b='chest' if i else 'root',k=.012,col2=w2,cloth=.0,rough=.95)
+        for i in range(5):t=r.uniform(-.5,.5);a(tor(Q(0,-.06+i*.042,.0),.098*h*(1-.12*max(0,i-2)),.017*h),w,b='head',k=.01,col2=w2,rough=.95) if i not in(1,2) else a(cap(Q(-.09,-.03+i*.05,.05),Q(.05,.05+i*.03,.1),.018*h),w,b='head',k=.01,col2=w2,rough=.95) if i==2 else None
+        for sd,n in((-1,'L'),(1,'R')):
+            for q0,q1,b in((J['ua'+n],J['fa'+n],'ua'+n),(J['fa'+n],P(sd*.2,1.35,.5),'fa'+n),(J['th'+n],J['sh'+n],'th'+n),(J['sh'+n],P(sd*.12,.09,0),'sh'+n)):
+                q0,q1=np.array(q0),np.array(q1);d=(q1-q0)
+                for i in range(4):c=q0+d*(i+.5)/4;j=r.normal(0,.012,3);rr=(.075-.012*i/2) if b[0] in'ts' else .052-.003*i;a(ell(tuple(c+j),(rr*1.02,rr*.5 if b[0]!='f' else rr,rr*1.02 if b[0]!='f' else .024)),w,b=b,k=.008,col2=w2,rough=.95)
+            a(cap(P(sd*.2,1.3,.42),P(sd*.24,.95,.44),.016,.007),w,b='fa'+n,k=.01,col2=w2,rough=.95)
+        a(cap(Q(.07,.0,-.08),P(.16,1.2,-.16),.02,.01),w,b='head',k=.01,col2=w2,rough=.95)
+    return humanoid(dict(name='mummy',skin=('#c9b98e','#8a7850'),core='#bcab80',hs=1.2,iris='#18b8ff',sclera='#b8f4ff',extra=ex,bump=.004,bf=34,shoe='#b5a57a',tris=10000))
+def skeleton():
+    def ex(o,S,a,P,Q,R,J,s,h):
+        b='#e6dcc0';b2='#9c8c66'
+        for i in range(5):
+            for sd in(-1,1):a(cap(P(sd*.02,1.4-i*.05,.1),P(sd*.135,1.37-i*.05,.03),.013),b,k=.008,col2=b2);a(cap(P(sd*.135,1.37-i*.05,.03),P(sd*.05,1.38-i*.05,-.075),.012),b,k=.008,col2=b2)
+        for i in range(7):a(sph(P(0,.98+i*.06,-.04),.027),b,b='chest' if i>1 else 'root',k=.01,col2=b2)
+        for sd in(-1,1):a(ell(P(sd*.075,.97,.0),P(.065,.07,.045)),b,b='root',k=.02,col2=b2)
+        m=Surf('metal',.007,2200,ao=s);S.append(m);m.add(lambda p:np.maximum(np.abs(L((p-A(*Q(0,.045,-.01)))/A(1,1,1.1))-.118*h)-.008,Q(0,.05,0)[1]-p[:,1]),'#6d5a3a',2,col2='#3e3020').add(tor(Q(0,.05,-.01),.117*h,.012),'#a07a3a',2)
+        for x in(-1,1):m.add(cap(Q(x*.11,.09,-.01),Q(x*.2,.2,-.01),.022*h,.003*h),'#d6c9a2',2,.01)
+        g=np.array(P(.2,1.34,.55));m.add(cap(g-[0,.13,0],g+[0,.1,0],.014),'#4a3020',7).add(box(g+[0,.11,0],(.08,.014,.02),.005),'#a07a3a',7).add(lambda p:np.maximum(box(g+[0,.45,0],(.034,.34,.007),.002)(p),(p[:,1]-(g[1]+.79)+np.abs(p[:,0]-g[0])*1.6)*.6),'#a9b4ba',7,col2='#6a5648')
+    return humanoid(dict(name='skeleton',w=.92,t=.55,belly=.5,skin=('#e2d8ba','#a39470'),core='#1d1512',arm=.52,leg=.48,neck=.6,hand=1.2,hs=1.22,iris='#ff7a10',sclera='#ffd060',shoe='#cfc3a2',extra=ex,xb=(.5,2.35,.8),tris=10000))
+def yeti():
+    def ex(o,S,a,P,Q,R,J,s,h):
+        r=np.random.default_rng(8);w='#e9f1f5';w2='#9fb9cc'
+        for x in(-1,1):a(cap(Q(x*.08,.08,-.01),Q(x*.155,.13,.0),.027*h,.02*h),'#5a6a7a',b='head',k=.01,col2='#2c3640',rough=.4);a(cap(Q(x*.155,.13,.0),Q(x*.165,.22,.06),.02*h,.003*h),'#5a6a7a',b='head',k=.01,col2='#2c3640',rough=.4);a(cap(Q(x*.03,-.09,.105),Q(x*.036,-.03,.128),.01*h,.002*h),'#f4eed2',b='jaw',k=.003,rough=.3)
+        def tuft(c,d,l,b,rr=.045):c=np.array(c);d=np.array(d);a(cap(tuple(c),tuple(c+d*l),rr*s,.004*s),w,b=b,k=.03,col2=w2,rough=.95)
+        for i in range(46):t=r.uniform(0,6.28);y=r.uniform(.95,1.5);q=.2 if y>1.15 else .17;tuft(P(np.sin(t)*q*1.25,y,np.cos(t)*q*.95),(np.sin(t)*.45,-.85,np.cos(t)*.45),.13*s,'chest' if y>1.02 else 'root')
+        for sd,n in((-1,'L'),(1,'R')):
+            for q0,q1,b in((J['ua'+n],J['fa'+n],'ua'+n),(J['fa'+n],P(sd*.3,1.35,.46),'fa'+n),(J['th'+n],J['sh'+n],'th'+n),(J['sh'+n],P(sd*.16,.12,0),'sh'+n)):
+                q0,q1=np.array(q0),np.array(q1)
+                for i in range(7):t=r.uniform(0,6.28);c=q0+(q1-q0)*(i+.5)/7;tuft(c+np.array([np.sin(t),0,np.cos(t)])*.05*s,(np.sin(t)*.4,-.9,np.cos(t)*.4),.12*s,b,.04)
+        for i in range(34):t=i*.37;q=1+.12*(i%3);tuft(P(np.sin(t)*.2*q,1.04-.05*(i%3),np.cos(t)*.17*q),(np.sin(t)*.16,-.97,np.cos(t)*.16),.3*s,'root',.055)
+        a(tor(P(0,1.05,0),.2*s,.026*s),'#6a4628',b='root',k=.008,col2='#3a2414',rough=.7)
+        for i in range(14):t=r.uniform(1.2,5.1);tuft(Q(np.sin(t)*.08,.05+r.uniform(-.05,.05),np.cos(t)*.09),(np.sin(t)*.5,-.8,np.cos(t)*.5),.09*s,'head',.035)
+    return humanoid(dict(name='yeti',s=1.2,w=1.4,t=1.4,belly=1.35,neck=1.9,arm=1.75,leg=1.55,hand=1.55,skin=('#e6eef3','#a3bccd'),face='#5d8fb0',shoe='#4f7c9a',bump=.007,bf=30,hs=1.25,fang=1,iris='#0a6aff',sclera='#d8f6ff',extra=ex,xb=(.72,1.98,.85),tris=14000))
+def golem():
+    def ex(o,S,a,P,Q,R,J,s,h):
+        r=np.random.default_rng(12);g=S[1];g.v=.012;g.t=5200;lava=lambda p:A(1,.32,.03)+np.clip(noise(p,5,2),0,1)[:,None]*A(0,.45,.12)
+        def slab(c,b,z,q=None):c=np.array(c);R_=rot(*r.uniform(-.5,.5,3));a(box(tuple(c),tuple(np.array(z)*s),.03*s,R_),'#3a3231',b=b,k=.012,col2='#1b1718',rough=.8,nf=5)
+        for x,y,z,b in((-.17,1.4,.1,'chest'),(.16,1.42,.11,'chest'),(0,1.24,.17,'chest'),(-.12,1.12,.14,'chest'),(.14,1.1,.13,'chest'),(-.17,1.36,-.14,'chest'),(.17,1.36,-.14,'chest'),(0,1.18,-.16,'chest'),(0,.97,.12,'root'),(-.17,.97,0,'root'),(.17,.97,0,'root')):slab(P(x*1.25,y,z*1.35),b,(.1,.075,.06))
+        for sd,n in((-1,'L'),(1,'R')):
+            a(ell(P(sd*.36,1.5,0),P(.17,.13,.16)),'#3a3231',b='ua'+n,k=.02,col2='#1b1718',nf=5);[a(cap(P(sd*(.32+.07*i),1.56,-.03+.05*i),P(sd*(.38+.12*i),1.78-.05*i,-.08),.05*s,.006*s),'#241d1e',b='ua'+n,k=.01,col2='#5a2a18') for i in range(3)]
+            for q0,q1,b,w in((J['ua'+n],J['fa'+n],'ua'+n,.1),(J['fa'+n],P(sd*.33,1.35,.48),'fa'+n,.12),(J['th'+n],J['sh'+n],'th'+n,.1),(J['sh'+n],P(sd*.17,.14,0),'sh'+n,.11)):
+                q0,q1=np.array(q0),np.array(q1)
+                for i in range(3):slab(q0+(q1-q0)*(i+.6)/3+r.normal(0,.03,3)*s,b,(w*.75,w*.6,w*.7))
+                g.add(cap(tuple(q0),tuple(q1),.08*s if b[0] in'fu' else .083*s),'#ffffff',B[b],.03*s,cf=lava)
+        g.add(ell(P(0,1.28,0),P(.285,.25,.212)),'#ffffff',1,.03*s,cf=lava).add(ell(P(0,1.0,0),P(.24,.13,.18)),'#ffffff',0,.05*s,cf=lava)
+        for x in(-1,1):a(cap(Q(x*.07,.09,0),Q(x*.16,.2,-.02),.035*h,.004*h),'#241d1e',b='head',k=.01,col2='#5a2a18')
+        g.add(ell(Q(0,-.06,.07),R(.045,.025,.045)),'#ffffff',2,cf=lava)
+    return humanoid(dict(name='golem',s=2.0,w=1.6,t=1.6,belly=1.2,neck=1.8,arm=1.9,leg=1.75,hand=1.75,skin=('#3a3231','#191516'),shoe='#241d1e',bump=.007,bf=12,hs=1.25,iris='#ffffff',sclera='#ffb020',extra=ex,xb=(.8,2.1,1.0),tris=16000))
+def scorpion():
+    b=Surf('body',.012,9000,bump=.002,bf=26,lod=2400);c,c2='#a8622a','#5a2c16';kw=dict(col2=c2,rough=.32);bones=[['root',-1,[0,.3,0]]]
+    b.add(ell((0,.34,.12),(.25,.13,.3)),c,0,**kw)
+    for i in range(5):b.add(ell((0,.35,-.1-i*.1),(.25-.028*i,.125-.008*i,.09)),c,0,.012,**kw)
+    b.add(ell((0,.36,.36),(.17,.09,.1)),c2,0,.03,col2='#2c140c',rough=.3)
+    n=1
+    for x in(-1,1):
+        p=[np.array(v)*A(x,1,1) for v in((.18,.32,.32),(.42,.38,.5),(.36,.34,.8))];bones.append(['cL' if x<0 else 'cR',0,[float(v) for v in p[0]]]);b.add(cap(p[0],p[1],.05,.045),c,n,.03,**kw).add(cap(p[1],p[2],.05,.07),c,n,.02,**kw).add(ell(p[2]+[0,0,.06],(.1,.085,.15)),c,n,.02,**kw)
+        b.add(cap(p[2]+[x*.05,0,.16],p[2]+[x*.0,0,.4],.05,.008),c2,n,.02,col2='#2c140c',rough=.3).add(cap(p[2]+[-x*.06,0,.14],p[2]+[-x*.06,0,.36],.035,.006),c2,n,.02,col2='#2c140c',rough=.3);n+=1
+    T=[(0,.38,-.55),(0,.56,-.78),(0,.84,-.86),(0,1.1,-.76),(0,1.24,-.52),(0,1.2,-.3)];pr=0
+    for i in range(5):
+        if i in(0,2,4):bones.append([f'q{i//2}',pr,[float(v) for v in T[i]]]);pr=n;n+=1
+        b.add(cap(T[i],T[i+1],.075-.007*i,.062-.007*i),c,pr,.012,**kw)
+    b.add(ell((0,1.2,-.27),(.075,.085,.095)),c,pr,.01,**kw).add(cap((0,1.2,-.2),(0,1.06,-.02),.035,.004),'#1c0d0a',pr,.02,rough=.2)
+    for x in(-1,1):
+        for i in range(4):
+            z=.25-i*.15;p0=A(x*.18,.3,z);p1=A(x*.48,.5,z+(.12-.09*i));p2=A(x*.78,.0,z+(.2-.15*i));bones.append([f'l{(0 if x<0 else 4)+i}',0,[float(v) for v in p0]]);b.add(cap(p0,p1,.036,.028),c,n,.02,**kw).add(cap(p1,p2,.028,.008),c2,n,.008,col2='#2c140c',rough=.3);n+=1
+    g=Surf('glow',.006,700);[g.add(sph((x*.06,.42,.41-abs(x)*.02),.022 if abs(x)<1.5 else .015),'#ffffff',0,cf=glowc(1,.75,.1)) for x in(-1,1,-2,2)]
+    return save('scorpion',[b,g],bones,soft=.02,bounds=((-.9,-.03,-1.05),(.9,1.36,1.32)))
+def spider():
+    b=Surf('body',.012,10000,bump=.006,bf=38,lod=2600);c,c2='#4b3a66','#1e1630';kw=dict(col2=c2,rough=.6);bones=[['root',-1,[0,.45,0]]]
+    b.add(ell((0,.52,.12),(.2,.15,.23)),c,0,**kw).add(ell((0,.62,-.38),(.33,.3,.38)),c,0,.05,**kw)
+    for i in range(6):
+        for x in(-1,1):b.add(ell((x*(.1+.02*i),.86-abs(i-2)*.035,-.18-i*.08),(.04,.035,.045)),'#c43a6a',0,.01,col2='#7a1c48',rough=.4)
+    r=np.random.default_rng(4)
+    for i in range(60):t=r.uniform(0,6.28);u=r.uniform(-.2,1.3);d=A(np.cos(t)*np.cos(u),np.sin(u),np.sin(t)*np.cos(u));q=A(0,.62,-.38)+d*A(.32,.29,.37);b.add(cap(q,q+d*.09,.012,.002),c2,0,.01,col2=c2)
+    for x in(-1,1):b.add(cap((x*.06,.48,.3),(x*.07,.36,.4),.045,.03),c2,0,.02,col2=c2).add(cap((x*.07,.36,.4),(x*.04,.22,.38),.02,.003),'#e8dcc0',0,.005,rough=.2)
+    n=1
+    for x in(-1,1):
+        for i in range(4):
+            z=.24-i*.09;p0=A(x*.15,.5,z);p1=A(x*.55,.98,z+(.3-.2*i));p2=A(x*.88,.45,z+(.5-.33*i));p3=A(x*1.02,.0,z+(.58-.38*i));bones.append([f'l{(0 if x<0 else 4)+i}',0,[float(v) for v in p0]]);b.add(cap(p0,p1,.045,.034),c,n,.02,**kw).add(sph(p1,.045),'#c43a6a',n,.01,col2='#7a1c48').add(cap(p1,p2,.036,.026),c,n,.01,**kw).add(cap(p2,p3,.026,.007),c2,n,.006,col2=c2);n+=1
+    g=Surf('glow',.006,900)
+    for x,y,z,q in((.05,.57,.325,.034),(.115,.59,.28,.026),(.04,.635,.28,.02),(.1,.65,.22,.018)):[g.add(sph((e*x,y,z),q),'#ffffff',0,cf=glowc(.45,1,.15)) for e in(-1,1)]
+    return save('spider',[b,g],bones,soft=.02,bounds=((-1.15,-.03,-.95),(1.15,1.1,.95)))
+def snowman():
+    b=Surf('body',.012,8000,bump=.007,bf=16,lod=2400);c,c2='#eef5fa','#a9c4d8';kw=dict(col2=c2,rough=.85);k='#4a3222'
+    b.add(ell((0,.42,0),(.48,.45,.46)),c,0,**kw).add(ell((0,1.02,0),(.35,.32,.33)),c,0,.05,**kw).add(ell((0,1.48,0),(.26,.25,.25)),c,1,.04,**kw)
+    b.add(ell((0,1.36,.22),(.15,.05,.1)),'#1a2430',1,.01,sub=True,col2='#1a2430');[b.add(cap(((i-2.5)*.045,1.4,.235-abs(i-2.5)*.012),((i-2.5)*.045,1.35,.24-abs(i-2.5)*.012),.017,.003),'#cfeaff',1,.002,rough=.1) for i in range(6)]
+    for x in(-1,1):b.add(sph((x*.1,1.54,.22),.05),'#10161c',1,.01,sub=True,col2='#10161c').add(cap((x*.05,1.6,.24),(x*.17,1.67,.2),.02),k,1,.005,col2='#2a1c12')
+    b.add(cap((0,1.49,.23),(.02,1.47,.5),.045,.006),'#e2701c',1,.004,col2='#a84a10',rough=.6);[b.add(sph((0,.88+i*.14,.335-abs(i-1)*.012),.03),'#1a1c20',0,.002) for i in range(3)]
+    b.add(tor((0,1.27,0),.2,.055),'#c2302a',0,.01,col2='#7a1a1c',cloth=.0).add(cap((.12,1.25,.2),(.2,.92,.34),.05,.055),'#c2302a',0,.01,col2='#7a1a1c')
+    b.add(cyl((0,1.7,0),.27,.018,.01),'#23262e',1,.004).add(cyl((0,1.86,0),.17,.16,.02),'#23262e',1,.01).add(cyl((0,1.76,0),.178,.03,.005),'#c2302a',1)
+    for x,n in((-1,2),(1,3)):b.add(cap((x*.3,1.08,.02),(x*.62,1.22,.25),.03,.024),k,n,.01,col2='#2a1c12').add(cap((x*.62,1.22,.25),(x*.72,1.34,.55),.024,.016),k,n,.01,col2='#2a1c12');[b.add(cap((x*.72,1.34,.55),(x*(.72+.09*(i-1)),1.44+.02*i,.68),.013,.005),k,n,.005,col2='#2a1c12') for i in range(3)]
+    g=Surf('glow',.006,500);[g.add(sph((x*.1,1.54,.205),.036),'#ffffff',1,cf=glowc(.2,.75,1)) for x in(-1,1)]
+    return save('snowman',[b,g],[['root',-1,[0,0,0]],['head',0,[0,1.28,0]],['aL',0,[-.3,1.08,.02]],['aR',0,[.3,1.08,.02]]],soft=.03,bounds=((-.95,-.03,-.55),(.95,2.08,.78)))
+def shroom():
+    b=Surf('body',.012,9000,bump=.003,bf=16,lod=2400);c,c2='#d9cba8','#8f7f62';kw=dict(col2=c2,rough=.6)
+    b.add(ell((0,.55,0),(.3,.42,.28)),c,0,**kw).add(ell((0,.4,.02),(.36,.28,.33)),c,0,.06,**kw)
+    cap_=lambda p:np.maximum(ell((0,.98,0),(.62,.5,.62))(p),(.97-np.minimum(L(p[:,[0,2]]),.6)*.15-p[:,1]))
+    b.add(cap_,'#b8282e',1,.02,col2='#6a1226',rough=.25,nf=5)
+    for i in range(17):t=i*2.4;u=.25+.075*(i%9)*1.6;d=A(np.cos(t)*np.sin(u),np.cos(u),np.sin(t)*np.sin(u));b.add(ell(tuple(A(0,.98,0)+d*A(.62,.5,.62)),(.05+.03*(i%3),)*3),'#f0e4c4',1,.008,col2='#c8b48c')
+    b.add(ell((0,.46,.33),(.15,.06,.12)),'#2a0f14',0,.015,sub=True,col2='#2a0f14');[b.add(cap(((i-2)*.05,.505,.32-abs(i-2)*.012),((i-2)*.05,.455,.335-abs(i-2)*.012),.018,.004),'#efe6c8',0,.002,rough=.2) for i in range(5)]
+    for x in(-1,1):b.add(sph((x*.1,.68,.25),.05),'#1a0c10',0,.01,sub=True,col2='#1a0c10').add(cap((x*.04,.735,.28),(x*.17,.785,.22),.022),c2,0,.01,col2='#5c4e3a');b.add(cap((x*.3,.52,.05),(x*.46,.42,.25),.065,.05),c,4 if x<0 else 5,.04,**kw).add(ell((x*.17,.07,.06),(.13,.09,.18)),c2,2 if x<0 else 3,.03,col2='#5c4e3a')
+    g=Surf('glow',.007,1600);[g.add(sph((x*.1,.68,.235),.035),'#ffffff',0,cf=glowc(.9,1,.2)) for x in(-1,1)]
+    return save('shroom',[b,g],[['root',-1,[0,.1,0]],['cap',0,[0,.9,0]],['fL',0,[-.17,.25,0]],['fR',0,[.17,.25,0]],['aL',0,[-.3,.52,.05]],['aR',0,[.3,.52,.05]]],soft=.04,bounds=((-.72,-.04,-.72),(.72,1.56,.72)))
+def fskull():
+    b=Surf('body',.0075,7000,bump=.002,bf=30,lod=2000);c,c2='#e4d9b8','#a8916a';kw=dict(col2=c2,rough=.5)
+    b.add(ell((0,.05,-.03),(.21,.21,.24)),c,0,**kw).add(ell((0,-.06,.1),(.14,.12,.12)),c,0,.06,**kw).add(cap((-.11,.07,.16),(.11,.07,.16),.04),c,0,.03,**kw).add(ell((0,-.21,.07),(.11,.05,.13)),c,1,.02,**kw)
+    for x in(-1,1):b.add(sph((x*.085,.01,.2),.06),'#1b0d08',0,.015,sub=True,col2='#1b0d08').add(cap((x*.14,.16,.02),(x*.27,.32,.0),.05,.032),'#4a2a20',0,.01,col2='#1c100c',rough=.3).add(cap((x*.27,.32,0),(x*.24,.46,.07),.032,.004),'#4a2a20',0,.01,col2='#1c100c',rough=.3)
+    b.add(ell((0,-.06,.24),(.026,.04,.04)),'#1b0d08',0,.01,sub=True,col2='#1b0d08')
+    for i in range(7):x=(i-3)*.03;z=.2-abs(x)*.5;b.add(cap((x,-.13,z),(x,-.175,z+.005),.014,.007),'#efe4c0',0,.001,rough=.2).add(cap((x*.93,-.215,z-.02),(x*.93,-.18,z-.01),.013,.007),'#dccfa4',1,.001,rough=.2)
+    g=Surf('glow',.01,3000);[g.add(sph((x*.085,.01,.185),.036),'#ffffff',0,cf=glowc(1,.8,.2)) for x in(-1,1)];r=np.random.default_rng(6);fl=lambda p:A(1,.25,.02)+np.clip((.3-p[:,2:3]*1.2-p[:,1:2])*.9,0,1)*A(0,.5,.12)
+    for i in range(16):t=i*2.4;d=A(np.cos(t)*.17,.03+np.sin(t)*.17,-.12);l=r.uniform(.18,.42);g.add(cap(d,d+A(np.cos(t)*.09,.1+l*.35,-l),.06,.004),'#ffffff',0,.03,cf=fl)
+    return save('fskull',[b,g],[['root',-1,[0,0,0]],['jaw',0,[0,-.12,0]]],soft=.02,bounds=((-.36,-.32,-.66),(.36,.5,.34)))
+# ================= 其他地圖的場景 =================
+SS,S2='#d9b27c','#a87c4c'
+def temple():
+    w=Surf('sstone',.05,6500,bump=.012,bf=3,ao=4,uv=.42,lod=1700)
+    for i,(h,z) in enumerate(((.25,3.1),(.7,2.75))):w.add(box((0,h*.5+i*.2,0),(z,h*.5+.05,z),.05),SS,0,0,col2=S2,nf=1.2)
+    w.add(box((0,2.2,-.3),(2.0,1.5,1.9),.05),SS,0,0,col2=S2,nf=1.2).add(box((0,4.05,0),(2.75,.3,2.75),.05),SS,0,0,col2=S2,nf=1.2).add(box((0,4.6,0),(2.1,.3,2.1),.05),SS,0,0,col2=S2,nf=1.2)
+    for x in(-2.3,-1.0,1.0,2.3):
+        for z in(2.3,-2.3):w.add(cyl((x,2.2,z),.27,1.55,.04),SS,0,.02,col2=S2,nf=2).add(cyl((x,3.62,z),.38,.14,.04),SS,0,.02,col2=S2).add(cyl((x,.82,z),.36,.14,.04),SS,0,.02,col2=S2)
+    w.add(box((0,1.75,1.8),(.62,1.05,.7),.02),'#241a14',0,.02,sub=True,col2='#17100c');[w.add(box((0,4.05,2.8),(2.0-.4*i,.05,.06),.01),'#6a4a2a',0,.01,sub=True) for i in range(1)]
+    m=Surf('metal',.02,1200,ao=2);m.add(cyl((0,4.62,2.13),.36,.05,.02,2),'#e0a83a').add(cap((-.36,4.62,2.13),(-1.5,4.75,2.13),.1,.02),'#c08a2a',0,.03).add(cap((.36,4.62,2.13),(1.5,4.75,2.13),.1,.02),'#c08a2a',0,.03)
+    g=Surf('glow',.03,300);g.add(box((0,1.75,1.16),(.62,1.05,.03),.01),'#ffffff',cf=lambda p:A(1,.5,.12)*np.clip(1.15-p[:,1:2]/3,0,1)*.7)
+    return save('temple',[w,m,g],bounds=((-3.3,-.15,-3.3),(3.3,5.1,3.3)))
+def obelisk():
+    s=Surf('sstone',.03,2600,bump=.008,bf=5,lod=700,uv=.6,ao=2);s.add(box((0,.2,0),(.55,.25,.55),.04),SS,col2=S2).add(poly((0,1.9,0),1.5,4,.36,1,.24),SS,0,.01,col2=S2).add(poly((0,3.62,0),.24,4,.25,1,.01),'#e0b050',0,.01,col2='#a8762a')
+    for y in(.9,1.3,1.7,2.1,2.5):s.add(box((0,y,.36-(y-.4)*.04),(.13,.05,.05),.01),'#5c4024',0,.008,sub=True)
+    return save('obelisk',[s],bounds=((-.65,-.12,-.65),(.65,4.0,.65)))
+def column():
+    s=Surf('sstone',.022,2600,bump=.007,bf=6,lod=700,uv=.6,ao=2);s.add(box((0,.12,0),(.48,.16,.48),.04),SS,col2=S2).add(lambda p:np.maximum(L(p[:,[0,2]])-.3-np.cos(np.arctan2(p[:,2],p[:,0])*12)*.014,(p[:,1]-1.5-p[:,0]*.7+noise(p,6,3)*.25)*.75),SS,0,.02,col2=S2).add(cyl((.72,.24,.3),.27,.36,.04,2,rot(0,.6)),SS,0,.0,col2=S2)
+    return save('column',[s],bounds=((-.6,-.12,-.6),(1.3,2.1,1.0)))
+def cactus():
+    s=Surf('body',.02,3600,bump=.004,bf=20,lod=900,ao=1.5);c,c2='#4f8a48','#2c5a34'
+    def rib(f,ax=1):return lambda p:f(p)-np.cos(np.arctan2(p[:,2],p[:,0])*11)*.014
+    s.add(rib(cap((0,.0,0),(0,2.1,0),.24,.2)),c,col2=c2,rough=.6)
+    for x,y,t in((-1,1.0,1.75),(1,.75,1.95)):s.add(cap((x*.12,y,0),(x*.55,y+.06,0),.13),c,0,.05,col2=c2,rough=.6).add(cap((x*.55,y+.06,0),(x*.58,t,0),.14,.12),c,0,.06,col2=c2,rough=.6)
+    r=np.random.default_rng(2)
+    for i in range(70):t=r.uniform(0,6.28);y=r.uniform(.2,2.1);d=A(np.cos(t),0,np.sin(t));s.add(cap(d*.21+A(0,y,0),d*.3+A(0,y+.02,0),.007,.002),'#efe6c0')
+    s.add(sph((0,2.32,0),.08),'#e8487a',0,.02,col2='#ffb0c0').add(sph((.58,2.08,0),.06),'#e8487a',0,.02,col2='#ffb0c0');return save('cactus',[s],bounds=((-.85,-.08,-.4),(.85,2.48,.4)))
+def swall():
+    s=Surf('sstone',.035,1300,bump=.012,bf=4,uv=.5,ao=2);r=np.random.default_rng(1)
+    for y in range(3):
+        for i in range(3):
+            if y==2 and i==1:continue
+            s.add(box(((i-1)*.68+(.18 if y%2 else -.04),.25+y*.44,0),(.35,.22,.3),.04,rot(0,r.uniform(-.06,.06),r.uniform(-.03,.03))),SS,0,0,col2=S2)
+    return save('swall',[s],bounds=((-1.25,-.1,-.45),(1.35,1.6,.45)))
+SN,SN2='#f2f7fb','#b4cde0'
+def pine(v):
+    r=np.random.default_rng(40+v);s=Surf('body',.045,5200,bump=.02,bf=6,lod=1300,ao=3);H=5.4-v*.9;s.add(cap((0,-.1,0),(0,H*.8,0),.19,.06),'#5a4030',col2='#33241c')
+    n=7
+    for i in range(n):
+        y=.95+i*(H-1.2)/n;R=(1.45-v*.15)*(1-i/n*.86);cone=lambda p,y=y,R=R,i=i:(L(p[:,[0,2]])-np.clip((y+R*.95-p[:,1])/(R*1.05),0,1)*(R+np.cos(np.arctan2(p[:,2],p[:,0])*9+i*1.3)*R*.13))*.62
+        s.add(lambda p,c=cone,y=y,R=R:np.maximum(np.maximum(c(p),(p[:,1]-y-R*.93)*.8),(y-p[:,1]-L(p[:,[0,2]])*-.18)*.8),'#2f5a4a',0,.05,col2='#173630',rough=.9)
+        s.add(lambda p,c=cone,y=y,R=R:np.maximum(np.abs(c(p)-.02)-.045,np.maximum((y+R*.3-p[:,1]+noise(p,3,2)*.35)*.8,(p[:,1]-y-R*.97)*.8)),SN,0,.03,col2=SN2,rough=.8)
+    return save(f'pine{v}',[s],bounds=((-1.9,-.12,-1.9),(1.9,H+.9,1.9)))
+def crystal():
+    g=Surf('jelly',.022,3000,bump=.0,ao=2);r=np.random.default_rng(9)
+    for i in range(8):t=i*2.4;d=A(np.cos(t)*(.12+.3*(i>0)),1.6 if i==0 else r.uniform(.6,1.2),np.sin(t)*(.12+.3*(i>0)));l=L(d[None])[0];u=d/l;e=np.cross(u,A(1,0,.2));e/=np.linalg.norm(e);f_=np.cross(u,e);M=np.stack([e,u,f_],1).astype(np.float32);o=A(np.cos(t)*.22*(i>0),0,np.sin(t)*.22*(i>0));w=.2 if i==0 else r.uniform(.1,.15);g.add((lambda M,o,l,w:lambda p:poly((0,l*.5,0),l*.5+.1,6,w,1,.012)((p-o)@M))(M,o,l,w),'#7fd4f4',0,0,col2='#3a8fd0',rough=.05)
+    s=Surf('body',.03,1200,bump=.01,bf=8);s.add(ell((0,.0,0),(.75,.16,.7)),SN,col2=SN2);return save('crystal',[s,g],bounds=((-.95,-.08,-.95),(.95,1.95,.95)))
+def cabin():
+    w=Surf('bark',.045,6000,bump=.01,bf=5,ao=3,uv=.7,lod=1500);c,c2='#a87a52','#5e3f28'
+    for i in range(9):
+        y=.2+i*.31
+        for z in(-2.1,2.1):w.add(cap((-2.5,y,z),(2.5,y,z),.17),c,0,0,col2=c2,nf=3)
+        for x in(-2.3,2.3):w.add(cap((x,y+.12,-2.35),(x,y+.12,2.35),.17),c,0,0,col2=c2,nf=3)
+    w.add(box((0,1.5,0),(2.2,1.5,2.0),.02),c2,0,0,col2='#33241a');w.add(lambda p:np.maximum(np.abs(p[:,2])-2.15,np.maximum((p[:,1]-2.9)*.8+np.abs(p[:,0])*.62-1.55,2.8-p[:,1])),c,0,0,col2=c2)
+    w.add(box((-.6,1.15,2.25),(.5,1.05,.1),.03),'#6b4426',0,0,col2='#3a2414').add(box((1.25,1.6,2.2),(.48,.45,.16),.03),'#6b4426',0,0,col2='#3a2414').add(box((1.25,1.6,2.35),(.36,.33,.16),.01),'#120c08',0,0,sub=True)
+    s=Surf('body',.05,2600,bump=.03,bf=2.5,ao=3,lod=800);s.add(lambda p:np.maximum(np.abs((p[:,1]-3.15)*.8+np.abs(p[:,0])*.62-1.75)-.17,np.maximum(np.abs(p[:,2])-2.65,np.abs(p[:,0])-3.0)),SN,0,.1,col2=SN2,rough=.85).add(ell((0,-.05,0),(3.4,.3,3.1)),SN,0,.1,col2=SN2)
+    m=Surf('stone',.04,900);m.add(box((1.4,4.3,-.8),(.35,1.1,.35),.05),'#8a8f94',col2='#565c62');g=Surf('glow',.02,300);g.add(box((1.25,1.6,2.24),(.35,.32,.03),.01),'#ffffff',cf=lambda p:np.where((np.abs(p[:,0:1]-1.25)<.03)|(np.abs(p[:,1:2]-1.6)<.03),A(.15,.07,.02),A(1,.6,.18)))
+    return save('cabin',[w,s,m,g],bounds=((-3.6,-.15,-3.4),(3.6,5.6,3.4)))
+def lfence():
+    s=Surf('bark',.028,1300,bump=.008,bf=7,uv=.9);c,c2='#9a7048','#573a24'
+    for x in(-.7,.7):s.add(cap((x,-.05,0),(x,1.35,0),.09,.08),c,col2=c2).add(ell((x,1.42,0),(.14,.09,.14)),SN,0,.02,col2=SN2)
+    for y in(.5,1.0):s.add(cap((-1.08,y,.0),(1.08,y+.05,0),.065),c,0,.01,col2=c2).add(lambda p,y=y:np.maximum(cap((-1.0,y+.075,0),(1.0,y+.12,0),.05)(p),-1),SN,0,.02,col2=SN2)
+    return save('lfence',[s],bounds=((-1.2,-.08,-.25),(1.2,1.56,.25)))
+def spire(v):
+    r=np.random.default_rng(60+v);s=Surf('stone',.045,3800,bump=.03,bf=3,lod=900,uv=.5,ao=3);c,c2='#6a5a58','#352c2e'
+    for i in range(6+v*2):t=i*2.4;h=(4.3-v) if i==0 else r.uniform(.8,2.4);d=0 if i==0 else r.uniform(.45,.8);s.add(poly((np.cos(t)*d,h*.5-.1,np.sin(t)*d),h*.5,6,.46 if i==0 else .32,1,.06 if i%2==0 else .24),c,0,.03,col2=c2,nf=3)
+    return save(f'spire{v}',[s],bounds=((-1.4,-.15,-1.4),(1.4,4.5,1.4)))
+def ribs():
+    s=Surf('stone',.026,4200,bump=.008,bf=9,lod=1000,ao=2);c,c2='#e2d6b4','#94815c'
+    for i in range(5):
+        z=(i-2)*.6;q=1-abs(i-2)*.1
+        for x in(-1,1):P_=[(x*.12,.12,z),(x*1.0*q,.55,z+.05),(x*1.05*q,1.35*q,z+.12),(x*.45*q,2.05*q,z+.25)];[s.add(cap(P_[j],P_[j+1],.12-.026*j,.1-.027*j),c,0,.06,col2=c2) for j in range(3)]
+    [s.add(ell((0,.12,-1.6+i*.32),(.17,.15,.15)),c,0,.02,col2=c2) for i in range(11)];return save('ribs',[s],bounds=((-1.3,-.1,-1.95),(1.3,2.35,1.95)))
+def vent():
+    s=Surf('stone',.03,2600,bump=.02,bf=5,lod=700,ao=2);s.add(lambda p:np.maximum(poly((0,.4,0),.5,9,1.0,1,.45)(p),-(L(p[:,[0,2]])-.34)),'#4a3f3f',col2='#221c1e')
+    [s.add(ell((np.cos(i*1.3)*.9,.08,np.sin(i*1.3)*.9),(.26,.2,.24)),'#4a3f3f',0,.06,col2='#221c1e') for i in range(5)]
+    g=Surf('glow',.02,900);lv=lambda p:A(1,.33,.03)+np.clip(noise(p,4,2),0,1)[:,None]*A(0,.5,.15);g.add(cyl((0,.62,0),.36,.12,.03),'#ffffff',cf=lv);[g.add(cap((np.cos(t)*.36,.84,np.sin(t)*.36),(np.cos(t)*.95,.12,np.sin(t)*.95),.075,.1),'#ffffff',0,.05,cf=lv) for t in(.4,2.3,4.4)]
+    return save('vent',[s,g],bounds=((-1.35,-.1,-1.35),(1.35,1.05,1.35)))
+def mush(v):
+    s=Surf('body',.035,4600,bump=.012,bf=5,lod=1100,ao=3);g=Surf('glow',.03,1500);c,c2='#cfc0d8','#7a6a92'
+    CC=(('#3a6ad8','#2a2a90'),('#c23a9a','#5a1c70'),('#e07a2a','#8a2c30'))[v];gc=((.15,.75,1),(1,.3,.85),(1,.65,.2))[v];r=np.random.default_rng(80+v)
+    L_=[(0,0,3.4,1.75,.3)] if v==0 else [(0,0,1.9,.95,.2),(.75,.35,1.15,.6,.13),(-.6,.5,.8,.45,.1)] if v==1 else [(0,0,2.5,1.3,.34),(.95,-.3,1.0,.55,.14)]
+    for x,z,h,R,w in L_:
+        lx=.12*h;s.add(cap((x,-.1,z),(x+lx*.5,h*.55,z),w*1.35,w),c,0,.1,col2=c2,rough=.6).add(cap((x+lx*.5,h*.55,z),(x,h,z),w,w*.85),c,0,.05,col2=c2,rough=.6)
+        dome=ell((x,h,z),(R,R*.62,R));s.add(lambda p,d=dome,h=h,x=x,z=z,R=R:np.maximum(d(p),h-.02-(L(p[:,[0,2]]-A(x,z))/R)**2*R*.16-p[:,1]),CC[0],0,.03,col2=CC[1],rough=.3,nf=2)
+        g.add(lambda p,h=h,x=x,z=z,R=R:np.maximum(L(p[:,[0,2]]-A(x,z))-R*.86,np.abs(p[:,1]-h+.02+(L(p[:,[0,2]]-A(x,z))/R)**2*R*.16)-.035),'#ffffff',cf=lambda p,x=x,z=z,R=R:A(*gc)*(.55+.45*np.cos(np.arctan2(p[:,2:3]-z,p[:,0:1]-x)*28))*np.clip(1.15-L(p[:,[0,2]]-A(x,z))/R*.6,0,1)[:,None]*.9)
+        for i in range(9):t=i*2.4;u=.3+.11*i;d=A(np.cos(t)*np.sin(u),np.cos(u)*.62,np.sin(t)*np.sin(u));g.add(ell(tuple(A(x,h,z)+d*R),(R*(.06+.03*(i%3)),)*3),'#ffffff',cf=glowc(*[q*.85 for q in gc]))
+    return save(f'mush{v}',[s,g],bounds=((-1.95,-.15,-1.95),(1.95,4.6,1.95)))
+def mhouse():
+    s=Surf('body',.05,7000,bump=.02,bf=3,lod=1700,ao=4);c,c2='#d8c8b0','#8a7668';s.add(lambda p:np.maximum(L(p[:,[0,2]])-(2.35-.35*np.sin(np.clip(p[:,1]/3,0,1)*3.1)),np.maximum(-.1-p[:,1],p[:,1]-3.1)),c,col2=c2,rough=.7)
+    s.add(lambda p:np.maximum(ell((0,2.9,0),(3.7,2.5,3.7))(p),2.85-(L(p[:,[0,2]])/3.7)**2*.6-p[:,1]),'#a82a4a',0,.05,col2='#4a1238',rough=.3,nf=1.2);[s.add(ell(tuple(A(0,2.9,0)+A(np.cos(i*2.4)*np.sin(.3+i*.09),np.cos(.3+i*.09)*.676,np.sin(i*2.4)*np.sin(.3+i*.09))*3.7),(.3+.12*(i%3),)*3),'#f0e0c8',0,.03,col2='#c0a890') for i in range(13)]
+    s.add(lambda p:np.minimum(box((0,1.0,2.2),(.6,1.0,.35),.05)(p),cyl((0,2.0,2.2),.6,.35,.05,2)(p)),'#5a3a24',0,.02,col2='#33200f');s.add(cyl((1.35,1.9,1.7),.36,.3,.05,2,rot(0,-.65)),'#5a3a24',0,.02,col2='#33200f')
+    g=Surf('glow',.025,900);g.add(cyl((1.45,1.9,1.83),.27,.24,.03,2,rot(0,-.65)),'#ffffff',cf=glowc(1,.65,.2)).add(sph((.38,1.1,2.58),.06),'#ffffff',cf=glowc(1,.7,.2));g.add(lambda p:np.maximum(L(p[:,[0,2]])-3.1,np.maximum(1.9-L(p[:,[0,2]]),np.abs(p[:,1]-2.78+(L(p[:,[0,2]])/3.7)**2*.6)-.05)),'#ffffff',cf=lambda p:A(.6,.25,.9)*(.45+.4*np.cos(np.arctan2(p[:,2:3],p[:,0:1])*46)))
+    return save('mhouse',[s,g],bounds=((-3.9,-.15,-3.9),(3.9,5.7,3.9)))
+JOBS=dict(walker=walker,walker2=walker2,runner=runner,brute=brute,king=king,troll=troll,spitter=spitter,bat=bat,slime=slime,crypt=crypt,lamp=lamp,fence=fence,pillar=pillar,barrel=barrel,pumpkin=pumpkin,rock=rock,loot=loot,guns=guns,mummy=mummy,skeleton=skeleton,yeti=yeti,golem=golem,scorpion=scorpion,spider=spider,snowman=snowman,shroom=shroom,fskull=fskull,temple=temple,obelisk=obelisk,column=column,cactus=cactus,swall=swall,crystal=crystal,cabin=cabin,lfence=lfence,ribs=ribs,vent=vent,mhouse=mhouse)
+for i in range(2):JOBS[f'pine{i}']=(lambda i:lambda:pine(i))(i);JOBS[f'spire{i}']=(lambda i:lambda:spire(i))(i)
+for i in range(3):JOBS[f'mush{i}']=(lambda i:lambda:mush(i))(i)
 for i in range(5):JOBS[f'tomb{i}']=(lambda i:lambda:tomb(i))(i)
 for i in range(3):JOBS[f'tree{i}']=(lambda i:lambda:tree(i))(i)
 def run(n):

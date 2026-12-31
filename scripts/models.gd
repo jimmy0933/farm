@@ -15,12 +15,12 @@ static func mat(kind: String) -> Material:
 		# 貼圖, 混色, 增益, uv, 凹凸, 金屬, 粗糙倍率, 輪廓光
 		var d: Array = {
 			"body": ["rock", 0.55, 2.0, 2.6, 0.9, 0.0, 1.0, 1.0], "stone": ["rock", 0.8, 2.1, 1.0, 1.2, 0.0, 1.15, 0.3],
-			"wall": ["wall", 1.0, 2.0, 1.0, 1.4, 0.0, 1.1, 0.2], "roof": ["roof", 1.0, 1.8, 1.0, 1.3, 0.0, 0.85, 0.3],
+			"wall": ["wall", 1.0, 2.0, 1.0, 1.4, 0.0, 1.1, 0.2], "sstone": ["wall", 0.75, 2.5, 1.0, 1.5, 0.0, 1.2, 0.15], "roof": ["roof", 1.0, 1.8, 1.0, 1.3, 0.0, 0.85, 0.3],
 			"bark": ["bark", 1.0, 2.6, 1.0, 1.7, 0.0, 1.2, 0.35], "metal": ["rock", 0.35, 1.9, 2.0, 0.25, 0.85, 0.5, 0.25],
 			"paint": ["rock", 0.35, 1.9, 2.0, 0.35, 0.15, 0.8, 0.4], "grip": ["bark", 0.45, 2.3, 1.5, 0.35, 0.0, 0.75, 0.2]}[kind]
 		m.set_shader_parameter("tex_a", tex(d[0] + "_a")); m.set_shader_parameter("tex_n", tex(d[0] + "_n"))
 		var k := ["tex_mix", "tex_gain", "uv_scale", "bump", "metal", "rough_mul", "rim"]
-		m.set_shader_parameter("skin", 1.0 if kind == "body" else 0.0)
+		m.set_shader_parameter("desat", 1.0 if kind == "sstone" else 0.0); m.set_shader_parameter("skin", 1.0 if kind == "body" else 0.0)
 		for i in k.size(): m.set_shader_parameter(k[i], d[i + 1])
 	mats[kind] = m
 	return m

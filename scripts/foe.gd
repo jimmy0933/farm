@@ -5,7 +5,7 @@ var kb := Vector3.ZERO; var cd := 0.0; var atk := 0.0; var st := ""; var kind :=
 var dead := false; var dt := 0.0; var fly := false; var boss := false; var hit: Array; var body: Node3D; var sk: Skeleton3D; var geo: Array[MeshInstance3D] = []; var bi := {}; var side := 1.0; var shown := -1.0; var blob: MeshInstance3D
 func setup(type: String, wave: int):
 	t = type; b = Data.FOE[type]; boss = b.get("boss", false); fly = b.get("fly", false); hit = b.hit
-	hp = b.hp * ((1.0 + maxf(0, wave - 10) * .12) if boss else (1.0 + (wave - 1) * .045)); mx = hp; sp = b.sp * randf_range(.88, 1.15); ph = randf() * 6; cd = randf_range(1.2, 3); moan = randf_range(.5, 5); side = 1.0 if randf() < .5 else -1.0
+	hp = b.hp * ((1.0 + maxf(0, wave - 25) * .1) if boss else (1.0 + (wave - 1) * .035)); mx = hp; sp = b.sp * randf_range(.88, 1.15); ph = randf() * 6; cd = randf_range(1.2, 3); moan = randf_range(.5, 5); side = 1.0 if randf() < .5 else -1.0
 	body = Models.make(b.get("model", type), true, 34.0 if boss else 13.0); add_child(body); body.scale = Vector3.ONE * b.get("k", 1.0) * (1.0 if boss else randf_range(.95, 1.06))
 	if body.has_meta("skel"):
 		sk = body.get_meta("skel")
@@ -14,6 +14,7 @@ func setup(type: String, wave: int):
 	var c := Color.from_hsv(randf(), randf_range(.0, .45), randf_range(.6, 1.25))
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		geo.append(m)
+		if b.has("hue") and m.name.begins_with("jelly"): m.set_instance_shader_parameter("hue", b.hue)
 		if type.begins_with("walker"): m.set_instance_shader_parameter("cloth_tint", Vector3(c.r, c.g, c.b))
 func rot(n: String, x: float, y := 0.0, z := 0.0): sk.set_bone_pose_rotation(bi[n], Quaternion.from_euler(Vector3(x, y, z)))
 func flash():
@@ -22,8 +23,18 @@ func flash():
 func pose():
 	var s := sin(ph); var c := cos(ph); var a := sin((1.0 - atk / .45) * PI) if atk > 0 else 0.0; var r := rise / rise_t
 	rotation.y = yaw; body.position.y = -r * (hit[0] + .5 if hit[4] > 1.0 else 1.2); body.position.x = randf_range(-.06, .06) if st == "wind" else 0.0
-	match t:
-		"slime", "mini":
+	match b.get("rig", t):
+		"bug":
+			for i in 8: var q := ph * 1.7 + (i % 4) * 1.57 + (PI if i > 3 else 0.0); rot("l%d" % i, sin(q) * .12, cos(q) * .3, maxf(0, sin(q)) * .25 * (1 if i > 3 else -1))
+			body.position.y += absf(s) * .02 * b.get("k", 1.0); body.rotation.x = -a * .25 - (.25 if st == "wind" else 0.0)
+			if bi.has("q0"): var z := a * .55 - (.35 if st == "wind" else 0.0) + sin(ph * .6) * .08; rot("q0", z, sin(ph * .4) * .15); rot("q1", z * .9); rot("q2", z * .8); rot("cL", 0, -.15 - s * .15 + a * .4); rot("cR", 0, .15 + s * .15 - a * .4)
+		"hop":
+			var j := absf(sin(ph * .8)); body.position.y += j * .22; body.scale = Vector3(1.05 - j * .08, .94 + j * .1, 1.05 - j * .08); body.rotation.z = sin(ph * .8) * .07
+			rot("head", 0, sin(ph * .4) * .3, 0); var v := clampf(1.2 - absf(cd - .2) * 2.0, 0, 1) if cd < 1 else 0.0; rot("aR", -v * 1.6 + s * .15); rot("aL", -s * .15)
+		"shroom":
+			rot("fL", maxf(0, s) * -.7); rot("fR", maxf(0, -s) * -.7); body.rotation.z = c * .1; body.position.y += absf(c) * .05; rot("cap", sin(ph * .7) * .08 + a * .5, 0, -c * .1); rot("aL", s * .6, 0, -a); rot("aR", -s * .6, 0, a); body.scale = Vector3(1, 1 - (clampf(1 - cd * 2, 0, 1) * .14 if cd < .5 else 0.0), 1)
+		"fskull": rot("jaw", .15 + absf(sin(ph * 1.6)) * .3 + a * .5); body.rotation = Vector3(.1 + a * .5, 0, sin(ph * .7) * .15)
+		"slime", "mini", "ice", "magma":
 			var j := absf(s); var k: float = b.get("k", 1.0); body.position.y += j * .3 * k; body.scale = Vector3(1.08 - j * .16, .86 + j * .28, 1.08 - j * .16) * k
 		"bat":
 			var w := sin(ph * 3.0) * .75
@@ -53,9 +64,11 @@ func die(head: bool):
 func corpse(d: float) -> bool:
 	dt += d; var k := minf(1, dt / (.9 if boss else .5)); var e := k * k
 	if fly: position.y = maxf(.2, position.y - d * 6); body.rotation.z += d * 7 * (1 - k)
-	elif t == "slime" or t == "mini": body.scale = Vector3(1 + e * .7, maxf(.04, 1 - e), 1 + e * .7) * b.get("k", 1.0)
+	elif b.get("model", t) == "slime": body.scale = Vector3(1 + e * .7, maxf(.04, 1 - e), 1 + e * .7) * b.get("k", 1.0)
 	else:
 		body.rotation.x = -e * 1.5 * side; body.position.y = e * .22 * body.scale.y
 		if bi.has("uaL"): rot("uaL", -.9 * e, 0, -.7 * e); rot("uaR", -1.1 * e, 0, .8 * e); rot("thL", -.35 * sin(k * PI) - .1, 0, 0); rot("shR", .7 * e, 0, 0); rot("chest", -.2 * e, 0, .1)
 	if dt > 2.2: position.y -= d * .45
 	return dt > 4.0
+func recolor(from: Dictionary):
+	if from.has("hue"): b = b.duplicate(); b.hue = from.hue; b.gore = from.gore; for m in geo: if m.name.begins_with("jelly"): m.set_instance_shader_parameter("hue", b.hue)

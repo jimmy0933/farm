@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
           (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH")
-          sed -i -E "s@^version/code=.*@version/code=$((1000 + GITHUB_RUN_NUMBER))@; s@^version/name=.*@version/name=\"2.0.${GITHUB_RUN_NUMBER}\"@" export_presets.cfg
+          sed -i -E "s@^version/code=.*@version/code=$((1000 + GITHUB_RUN_NUMBER))@; s@^version/name=.*@version/name=\"2.1.${GITHUB_RUN_NUMBER}\"@" export_presets.cfg
           mkdir -p build
           /tmp/godot --headless --path . --export-release Android "$APK"
           rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
@@ -75,4 +75,4 @@ jobs:
         with: { name: MonsterGraveyard3D }
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "monster-graveyard-${GITHUB_RUN_NUMBER}" MonsterGraveyard3D.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "怪獸墓園 3D 2.0.${GITHUB_RUN_NUMBER}" --notes '第一人稱 3D 射擊：打殭屍、打怪獸。下載 APK 安裝即可。' --latest
+        run: gh release create "monster-graveyard-${GITHUB_RUN_NUMBER}" MonsterGraveyard3D.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "怪獸墓園 3D 2.1.${GITHUB_RUN_NUMBER}" --notes '第一人稱 3D 射擊：五張地圖、25 關、五隻魔王。下載 APK 安裝即可。' --latest
