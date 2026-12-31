@@ -20,6 +20,7 @@ static func mat(kind: String) -> Material:
 			"paint": ["rock", 0.35, 1.9, 2.0, 0.35, 0.15, 0.8, 0.4], "grip": ["bark", 0.45, 2.3, 1.5, 0.35, 0.0, 0.75, 0.2]}[kind]
 		m.set_shader_parameter("tex_a", tex(d[0] + "_a")); m.set_shader_parameter("tex_n", tex(d[0] + "_n"))
 		var k := ["tex_mix", "tex_gain", "uv_scale", "bump", "metal", "rough_mul", "rim"]
+		m.set_shader_parameter("skin", 1.0 if kind == "body" else 0.0)
 		for i in k.size(): m.set_shader_parameter(k[i], d[i + 1])
 	mats[kind] = m
 	return m

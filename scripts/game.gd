@@ -6,12 +6,12 @@ const GS := .8 # 手上槍枝的顯示比例
 var world := World.new(); var fx := Fx.new(); var sfx := Sfx.new(); var hud := Hud.new(); var cam := Camera3D.new(); var view := Node3D.new(); var guns := {}; var flash_l := OmniLight3D.new(); var flash_q := MeshInstance3D.new(); var torch := SpotLight3D.new()
 var mode := "menu"; var foes: Array[Foe] = []; var dead: Array[Foe] = []; var barrels: Array = []; var goo: Array = []; var nades: Array = []; var rockets: Array = []; var loot: Array = []; var rings: Array = []
 # 玩家
-var pos := Vector3.ZERO; var vel := Vector3.ZERO; var yaw := 0.0; var pitch := 0.0; var ground := true; var hp := 100.0; var up := {}; var ammo := {}; var mag := {}; var gun := "pistol"; var cd := 0.0; var re := 0.0; var re_t := 1.0; var inv := 0.0; var gren := 3; var score := 0; var kills := 0; var heads := 0; var combo := 0; var combo_t := 0.0; var rec := 0.0; var bob := 0.0; var safe := 0.0; var swap := 0.0; var sway := Vector2.ZERO; var aim_r := Vector2.ZERO
+var pos := Vector3.ZERO; var vel := Vector3.ZERO; var yaw := 0.0; var pitch := 0.0; var ground := true; var hp := 100.0; var up := {}; var ammo := {}; var mag := {}; var gun := "pistol"; var cd := 0.0; var re := 0.0; var re_t := 1.0; var inv := 0.0; var gren := 5; var score := 0; var kills := 0; var heads := 0; var combo := 0; var combo_t := 0.0; var rec := 0.0; var bob := 0.0; var safe := 0.0; var swap := 0.0; var sway := Vector2.ZERO; var aim_r := Vector2.ZERO
 var wave := {n = 1, left = 0, t = 0.0, cap = 0, gap = 1.0, boss = "", end = 0.0}
 var shake := 0.0; var time := 0.0; var endless := false; var won := false; var check := {}; var best := {score = 0, wave = 0}; var sens := 1.0; var quality := 0; var sound := true; var music := true
 # 觸控：點 = 射向該處；按住 = 連射；拖曳 = 轉視角；左下 = 搖桿
 var stick := {}; var look := {}; var tap := Vector2(-1, -1); var shot := 0.0
-var ft := 0.0; var fc := 0; var auto_scale := .9; var headless := DisplayServer.get_name() == "headless"
+var ft := 0.0; var fc := 0; var auto_scale := 1.0; var headless := DisplayServer.get_name() == "headless"
 
 func _ready():
 	randomize(); get_tree().set_auto_accept_quit(true); get_tree().quit_on_go_back = false; load_save()
@@ -32,8 +32,8 @@ func save():
 ## 0 自動、1 極致、2 省電
 func apply_quality():
 	var s := [auto_scale, 1.0, .6][quality] as float; var hi := s > .72
-	get_viewport().scaling_3d_scale = s; get_viewport().msaa_3d = (Viewport.MSAA_4X if quality == 1 else (Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED)); torch.shadow_enabled = hi; world.env.glow_enabled = s > .5; world.moon.directional_shadow_max_distance = 38.0 if hi else 24.0
-	for g in world.grass: g.visibility_range_end = 32.0 if hi else 16.0
+	get_viewport().scaling_3d_scale = s; get_viewport().msaa_3d = (Viewport.MSAA_4X if quality == 1 else (Viewport.MSAA_2X if hi else Viewport.MSAA_DISABLED)); torch.shadow_enabled = hi; world.env.glow_enabled = s > .5; world.moon.directional_shadow_max_distance = 42.0 if hi else 24.0
+	world.detail(2 if s > .85 else (1 if hi else 0)); RenderingServer.directional_shadow_atlas_set_size(4096 if s > .85 else 2048, true)
 func apply_audio(): AudioServer.set_bus_mute(0, not sound); sfx.music(music and mode == "play")
 func _notification(w):
 	if not is_inside_tree(): return
@@ -54,11 +54,11 @@ func clear_all():
 	foes.clear(); dead.clear(); goo.clear(); nades.clear(); rockets.clear(); loot.clear(); rings.clear(); barrels.clear(); fx.reset(); stick = {}; look = {}; tap = Vector2(-1, -1); shot = 0
 func new_game(from := {}):
 	clear_all(); pos = Vector3(0, 0, 8); vel = Vector3.ZERO; yaw = 0; pitch = 0; won = false; combo = 0; cd = 0; re = 0; inv = 0; rec = 0; safe = 0; swap = 1
-	var d: Dictionary = {hp = 100.0, up = {}, ammo = {}, mag = {pistol = 12}, gun = "pistol", gren = 3, score = 0, kills = 0, heads = 0}
+	var d: Dictionary = {hp = 100.0, up = {}, ammo = {}, mag = {pistol = 12}, gun = "pistol", gren = 5, score = 0, kills = 0, heads = 0}
 	d.merge(from.get("p", {}).duplicate(true), true); hp = d.hp; up = d.up; ammo = d.ammo; mag = d.mag; gun = d.gun; gren = d.gren; score = d.score; kills = d.kills; heads = d.heads; endless = from.get("endless", false)
 	start_wave(from.get("wave", 1))
 func start_wave(n: int):
-	var boss := "king" if n % 10 == 0 else ("troll" if n % 5 == 0 else ""); wave = {n = n, left = 6 + n if boss else mini(5 + n * 3, 42), t = 1.8, cap = mini(7 + n * 2, 22), gap = maxf(.5, 1.9 - n * .14), boss = boss, end = 0.0}; var got := ""
+	var boss := "king" if n % 10 == 0 else ("troll" if n % 5 == 0 else ""); wave = {n = n, left = 4 + n / 2 if boss else mini(4 + n * 2, 26), t = 1.8, cap = mini(5 + n, 14), gap = maxf(.9, 2.2 - n * .11), boss = boss, end = 0.0}; var got := ""
 	for k in Data.GN:
 		if Data.GUN[k].give and Data.GUN[k].at <= n and not ammo.has(k): ammo[k] = Data.GUN[k].give * 2; mag[k] = mag_of(k); gun = k; re = 0; swap = 1; got = k
 	check = {wave = n, endless = endless, p = {hp = maxf(hp, 60), up = up, ammo = ammo, mag = mag, gun = gun, gren = gren, score = score, kills = kills, heads = heads}}.duplicate(true); save()
@@ -78,7 +78,7 @@ func record() -> bool:
 func wave_done():
 	score += wave.n * 50; sfx.play("up")
 	if wave.n == Data.LAST and not endless: won = true; record(); set_mode("over"); hud.show_end(false)
-	else: hp = minf(max_hp(), hp + 20); set_mode("up")
+	else: hp = max_hp(); set_mode("up")
 func pick(k: String):
 	up[k] = lv(k) + 1
 	if k == "hp": hp = minf(max_hp(), hp + 40)
@@ -144,7 +144,7 @@ func ray_world(o: Vector3, d: Vector3) -> Array:
 func ray_foe(e: Foe, o: Vector3, d: Vector3, pad := 0.0) -> Array:
 	if e.rise > e.rise_t * .55 and e.rise > 0: return [INF, false]
 	var f := Vector3(sin(e.yaw), 0, cos(e.yaw)); var y := e.position.y + e.body.position.y; var h := INF; var b := INF
-	if e.hit[1] > 0: h = r_sph(o, d, Vector3(e.position.x, y + e.hit[0], e.position.z) + f * e.hit[2], e.hit[1] + .03 + pad)
+	if e.hit[1] > 0: h = r_sph(o, d, Vector3(e.position.x, y + e.hit[0], e.position.z) + f * e.hit[2], e.hit[1] + .06 + pad)
 	if e.hit[4] > 0: b = r_cyl(o, d, e.position.x, e.position.z, e.hit[3] + pad, maxf(0, y), y + e.hit[4])
 	return [minf(h, b), not e.fly and h < INF and h <= b + e.hit[3] * 1.3]
 func fwd() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
@@ -153,7 +153,7 @@ func tap_dir(o: Vector3) -> Vector3:
 	if tap.x < 0: return fwd()
 	var d := cam.project_ray_normal(tap); var tw: float = ray_world(o, d)[0]; var bt := INF; var be: Foe = null
 	for e in foes: if ray_foe(e, o, d)[0] < tw: return d
-	for e in foes: var h: float = ray_foe(e, o, d, .28)[0]; if h < tw + 1 and h < bt: bt = h; be = e
+	for e in foes: var h: float = ray_foe(e, o, d, .42)[0]; if h < tw + 1 and h < bt: bt = h; be = e
 	if be: d = (Vector3(be.position.x, be.position.y + (0.0 if be.fly else clampf(o.y + d.y * bt - be.position.y, .3, be.hit[4] * .9)), be.position.z) - o).normalized()
 	return d
 
@@ -175,15 +175,15 @@ func kill(e: Foe, head: bool, c: Color):
 	if e.boss:
 		shake = .6; sfx.play("boom"); vibrate(200); for i in 7: drop(e.position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)), "hp" if i < 2 else ("nade" if i < 4 else "ammo"))
 		for f in foes: if not f.boss: f.fear = 2.5
-	elif randf() < (.7 if e.t == "brute" else .2): drop(e.position)
+	elif randf() < (.8 if e.t == "brute" else .32): drop(e.position)
 func boom(p: Vector3, r: float, d: float, ours := false):
 	var q := Vector2(pos.x - p.x, pos.z - p.z).length(); shake = maxf(shake, .6 / (1 + q * .08)); sfx.at("boom", p, 1.6); fx.boom(Vector3(p.x, maxf(0, p.y), p.z), r); vibrate(60); d *= 1 + lv("nade") * .25
 	for e in foes.duplicate(): var v: Vector3 = e.position - p; v.y = 0; var k := v.length(); if k < r + e.hit[3]: hurt(e, d * (1 - .55 * minf(1, k / r)), false, v.normalized() * 3, e.position + Vector3.UP * (0.0 if e.fly else e.hit[4] * .6), true)
 	for o in barrels: if o.fuse <= 0 and Vector2(o.x - p.x, o.z - p.z).length() < r: o.fuse = .18
-	if q < r * .8 and not (ours and q > 2.4): hurt_me(18, p)
+	if q < r * .8 and not (ours and q > 2.4): hurt_me(6, p)
 func hurt_me(d: float, from: Vector3):
 	if inv > 0 or mode != "play": return
-	hp -= d; inv = .45; safe = 0; combo = 0; shake = maxf(shake, .3); sfx.play("hurt"); vibrate(70); hud.hurt = 1.0; hud.dir_t = 1.0; hud.dir_a = atan2(-(from.x - pos.x), -(from.z - pos.z))
+	hp -= d; inv = .8; safe = 0; combo = 0; shake = maxf(shake, .3); sfx.play("hurt"); vibrate(70); hud.hurt = 1.0; hud.dir_t = 1.0; hud.dir_a = atan2(-(from.x - pos.x), -(from.z - pos.z))
 	if hp <= 0: hp = 0; over()
 func fire():
 	var w: Dictionary = Data.GUN[gun]
@@ -272,7 +272,7 @@ func perf(d: float):
 	if fc >= 100:
 		var f := fc / ft; ft = 0; fc = 0
 		if f < 42 and auto_scale > .5: auto_scale -= .12; apply_quality()
-		elif f > 57.5 and auto_scale < .88: auto_scale += .04; apply_quality()
+		elif f > 57.5 and auto_scale < .98: auto_scale = minf(1, auto_scale + .04); apply_quality()
 func effects(d: float):
 	shake = maxf(0, shake - d * 1.2); flash_l.light_energy *= pow(1e-9, d)
 	if flash_q.visible: var t: float = flash_q.get_meta("t") - d; flash_q.set_meta("t", t); flash_q.visible = t > 0
@@ -311,7 +311,7 @@ func push(p: Vector3, r: float, y: float) -> Array:
 		if dx * dx + dz * dz < m * m: var k := maxf(.001, sqrt(dx * dx + dz * dz)); n = Vector2(dx, dz) / k; p.x = o.x + n.x * m; p.z = o.z + n.y * m; hb = o
 	p.x = clampf(p.x, .7 - HALF, HALF - .7); p.z = clampf(p.z, .7 - HALF, HALF - .7); return [p, n, hb]
 func step(d: float):
-	time += d; cd -= d; inv -= d; safe += d; if safe > 6 and hp < max_hp() * .5: hp += d * 5
+	time += d; cd -= d; inv -= d; safe += d; if safe > 3 and hp < max_hp(): hp = minf(max_hp(), hp + d * 7)
 	if combo_t > 0: combo_t -= d; if combo_t <= 0: combo = 0
 	if re > 0: re -= d; if re <= 0: re = 0; loaded()
 	# 移動
@@ -368,7 +368,7 @@ func projectiles(d: float):
 	for o in goo:
 		o.l -= d; var p: Vector3 = o.m.position + o.v * d; o.m.position = p; var h := p.y < 0
 		for c in world.cols: if p.y < c[3] and Vector2(p.x - c[0], p.z - c[1]).length() < c[2] + .1: h = true
-		if Vector2(p.x - pos.x, p.z - pos.z).length() < .5 and p.y > pos.y and p.y < pos.y + 1.95: h = true; hurt_me(11, o.f)
+		if Vector2(p.x - pos.x, p.z - pos.z).length() < .5 and p.y > pos.y and p.y < pos.y + 1.95: h = true; hurt_me(6, o.f)
 		if h or o.l <= 0: o.l = 0; o.m.queue_free(); fx.burst("goo", Vector3(p.x, maxf(.1, p.y), p.z), Color("b6e04a"), 9, 3.5, .12, .6); fx.splat(p, Color(.35, .5, .08), .9); sfx.at("splash", p, .5)
 	goo = goo.filter(func(o): return o.l > 0)
 func spit(e: Foe, v: float, a := 0.0):
@@ -383,10 +383,11 @@ func ai(e: Foe, i: int, d: float):
 	if e.atk > 0:
 		v *= .15; e.atk -= d
 		if e.atk <= 0 and q < reach + .35 and (pos.y < 1.6 or e.boss or e.fly): e.kb -= to * 2; hurt_me(b.dmg, e.position); if mode != "play": return
+	elif b.dmg == 0 and q < e.hit[3] + 1.7: v = 0 # 殭屍只會圍著你搖晃，不咬人
 	elif q < reach and e.fear <= 0 and e.st == "": v = 0; if time > e.next: e.atk = .45; e.next = time + .95; sfx.at("bat" if e.fly else "attack", e.position + Vector3.UP * 1.5, .8, .65 if e.boss else 1.0)
 	if e.t == "spitter" and e.atk <= 0:
 		if q < 9: v = -e.sp if q < 5 else 0.0
-		if e.cd <= 0 and q < 20: e.cd = randf_range(2.4, 3.6); spit(e, 8.5)
+		if e.cd <= 0 and q < 20: e.cd = randf_range(3.6, 5.2); spit(e, 6.5)
 	if e.fly:
 		if q > 2: var w := sin(time * 2.4 + e.ph * .1) * .8; u = Vector3(to.x - to.z * w, 0, to.z + to.x * w)
 		e.h += ((pos.y + 1.45 if q < 5 else 2.9 + sin(time * 3 + i) * .4) - e.h) * minf(1, d * 2.4)
@@ -398,16 +399,16 @@ func ai(e: Foe, i: int, d: float):
 				if e.kind == "slam": e.st = ""; ring(e.position)
 				else: e.st = "rush"; e.tm = 1.1; e.u = to; sfx.at("roar", e.position, 1.4)
 		elif e.st == "rush":
-			v = 13.0 if mad else 11.0; u = e.u; e.atk = 0; e.tm -= d
+			v = 9.5 if mad else 8.0; u = e.u; e.atk = 0; e.tm -= d
 			if q < reach: hurt_me(b.dmg, e.position); e.st = ""; if mode != "play": return
 			if e.tm <= 0: e.st = ""
 		elif e.cd <= 0:
-			e.cd = 2.6 if mad else 3.8; var r := randf()
-			if r < .35 and q > 5: e.st = "wind"; e.kind = "rush"; e.tm = .8; sfx.at("attack", e.position, 1.4, .5)
+			e.cd = 3.8 if mad else 5.0; var r := randf()
+			if r < .35 and q > 5 and b.dmg > 0: e.st = "wind"; e.kind = "rush"; e.tm = .8; sfx.at("attack", e.position, 1.4, .5)
 			elif e.t == "troll" or r < .6: e.st = "wind"; e.kind = "slam"; e.tm = .75; sfx.at("attack", e.position, 1.4, .5)
-			elif r < .82: for a in ([-.3, -.15, 0, .15, .3] if mad else [-.2, 0, .2]): spit(e, 11, a)
+			elif r < .82: for a in ([-.3, -.15, 0, .15, .3] if mad else [-.2, 0, .2]): spit(e, 8, a)
 			elif foes.size() < 18:
-				for k in (4 if mad else 3): spawn(["walker", "runner"].pick_random(), clampf(e.position.x + randf_range(-5, 5), 2 - HALF, HALF - 2), clampf(e.position.z + randf_range(-5, 5), 2 - HALF, HALF - 2))
+				for k in (3 if mad else 2): spawn(["walker", "runner"].pick_random(), clampf(e.position.x + randf_range(-5, 5), 2 - HALF, HALF - 2), clampf(e.position.z + randf_range(-5, 5), 2 - HALF, HALF - 2))
 				sfx.at("roar", e.position, 1.4)
 	var p := e.position + (u * v + e.kb) * d; e.kb *= pow(.003, d); e.yaw = lerp_angle(e.yaw, atan2(u.x, u.z) if e.st == "rush" else atan2(to.x, to.z), minf(1, d * 7)); e.ph += d * (6.0 if e.fly else 1.3 + absf(v) * (1.15 if e.boss else 1.9))
 	for j in range(i + 1, foes.size()):
@@ -423,8 +424,8 @@ func ring(p: Vector3):
 	var m := MeshInstance3D.new(); var tm := TorusMesh.new(); tm.inner_radius = .93; tm.outer_radius = 1.0; tm.rings = 48; tm.ring_segments = 6; m.mesh = tm; var mt := StandardMaterial3D.new(); mt.shading_mode = 0; mt.albedo_color = Color(3, 1.5, .4, .85); mt.transparency = 1; mt.blend_mode = 1; m.material_override = mt; m.position = Vector3(p.x, .15, p.z); m.cast_shadow = 0; add_child(m); rings.append({p = p, r = 1.0, m = m, hit = false}); sfx.at("boom", p, 1.4, .8); shake = .45; vibrate(80); fx.burst("dirt", p, Color("4a3c2c"), 26, 9, .28, 1.0, Vector3.UP, 70); fx.burst("smoke", p, Color(.3, .3, .26, .5), 10, 7, 2.2, 1.2, Vector3.UP, 88)
 func items(d: float):
 	for o in rings:
-		o.r += d * 11; o.m.scale = Vector3(o.r, 2.2, o.r)
-		if not o.hit and absf(Vector2(pos.x - o.p.x, pos.z - o.p.z).length() - o.r) < .5 and pos.y < .45: o.hit = true; hurt_me(20, o.p); if mode != "play": return
+		o.r += d * 8.5; o.m.scale = Vector3(o.r, 2.2, o.r)
+		if not o.hit and absf(Vector2(pos.x - o.p.x, pos.z - o.p.z).length() - o.r) < .5 and pos.y < .45: o.hit = true; hurt_me(10, o.p); if mode != "play": return
 		if o.r > 17: o.m.queue_free()
 	rings = rings.filter(func(o): return o.r <= 17)
 	for o in loot:

@@ -10,6 +10,7 @@ uniform float metal = 0.0;
 uniform float rough_mul = 1.0;
 uniform float rim = 0.35;
 uniform vec3 rim_col : source_color = vec3(0.45, 0.85, 0.95);
+uniform float skin = 0.0;        // 1 = 生物皮膚：斑駁、透光、微濕
 instance uniform float flash = 0.0;
 instance uniform vec3 cloth_tint = vec3(1.0);
 varying vec3 tint;
@@ -33,9 +34,13 @@ void fragment() {
 	NORMAL = n;
 	float ao = COLOR.a;
 	ALBEDO = tint * mix(vec3(1.0), t * tex_gain, tex_mix) * mix(0.35, 1.0, ao);
+	float sk = skin * (1.0 - UV2.x);
+	float mot = dot(texture(tex_a, uv * 0.23 + 0.31).rgb, vec3(0.5, 0.4, 0.1)) * 2.4;
+	ALBEDO *= mix(vec3(1.0), mix(vec3(0.62, 0.55, 0.6), vec3(1.15, 1.12, 1.0), smoothstep(0.35, 1.0, mot)), sk);
+	BACKLIGHT = tint * vec3(0.4, 0.2, 0.12) * sk;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.45;
-	ROUGHNESS = clamp(UV2.y * rough_mul * (0.75 + lum * 0.6), 0.05, 1.0);
+	ROUGHNESS = clamp(UV2.y * rough_mul * mix(1.0, 0.72, sk) * (0.75 + lum * 0.6), 0.05, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.5;
 	float f = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.5);

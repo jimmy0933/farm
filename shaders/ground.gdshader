@@ -23,6 +23,9 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(nn.x, 1.0, -nn.y, 0.0)).xyz);
 	vec3 g = ga * mix(vec3(0.42, 0.72, 0.42), vec3(0.75, 0.85, 0.55), n1) * 1.15;
 	ALBEDO = mix(g, pa * vec3(0.95, 1.0, 0.98) * 0.95, m) * (0.65 + n2 * 0.6) * mix(1.0, 0.45, puddle);
+	float big = texture(noise_t, p * 0.012 + 0.6).r;
+	ALBEDO *= mix(0.6, 1.15, smoothstep(0.32, 0.62, big));
+	ALBEDO = mix(ALBEDO, ALBEDO * vec3(1.15, 0.85, 0.6), smoothstep(0.55, 0.7, n2) * (1.0 - m) * 0.7); // 裸土
 	ROUGHNESS = mix(mix(0.95, 0.72, m), 0.06, puddle);
 	SPECULAR = 0.5;
 }

@@ -2,14 +2,15 @@ class_name Foe extends Node3D
 ## 單一怪物：狀態與骨架動作（AI 移動在 game.gd）
 var t := ""; var b: Dictionary; var hp := 0.0; var mx := 0.0; var sp := 0.0; var rise := 0.0; var rise_t := 1.0; var ph := 0.0; var fl := 0.0
 var kb := Vector3.ZERO; var cd := 0.0; var atk := 0.0; var st := ""; var kind := ""; var tm := 0.0; var fear := 0.0; var moan := 0.0; var next := 0.0; var yaw := 0.0; var h := 0.0; var u := Vector3.ZERO
-var dead := false; var dt := 0.0; var fly := false; var boss := false; var hit: Array; var body: Node3D; var sk: Skeleton3D; var geo: Array[MeshInstance3D] = []; var bi := {}; var side := 1.0; var shown := -1.0
+var dead := false; var dt := 0.0; var fly := false; var boss := false; var hit: Array; var body: Node3D; var sk: Skeleton3D; var geo: Array[MeshInstance3D] = []; var bi := {}; var side := 1.0; var shown := -1.0; var blob: MeshInstance3D
 func setup(type: String, wave: int):
 	t = type; b = Data.FOE[type]; boss = b.get("boss", false); fly = b.get("fly", false); hit = b.hit
-	hp = b.hp * ((1.0 + maxf(0, wave - 10) * .12) if boss else (1.0 + (wave - 1) * .08)); mx = hp; sp = b.sp * randf_range(.88, 1.15); ph = randf() * 6; cd = randf_range(1.2, 3); moan = randf_range(.5, 5); side = 1.0 if randf() < .5 else -1.0
+	hp = b.hp * ((1.0 + maxf(0, wave - 10) * .12) if boss else (1.0 + (wave - 1) * .045)); mx = hp; sp = b.sp * randf_range(.88, 1.15); ph = randf() * 6; cd = randf_range(1.2, 3); moan = randf_range(.5, 5); side = 1.0 if randf() < .5 else -1.0
 	body = Models.make(b.get("model", type), true, 34.0 if boss else 13.0); add_child(body); body.scale = Vector3.ONE * b.get("k", 1.0) * (1.0 if boss else randf_range(.95, 1.06))
 	if body.has_meta("skel"):
 		sk = body.get_meta("skel")
 		for i in sk.get_bone_count(): bi[sk.get_bone_name(i)] = i
+	blob = World.blob(hit[3] * (3.4 if hit[4] > 1.0 or fly else 3.0)); add_child(blob)
 	var c := Color.from_hsv(randf(), randf_range(.0, .45), randf_range(.6, 1.25))
 	for m in body.find_children("*", "MeshInstance3D", true, false):
 		geo.append(m)
@@ -41,6 +42,7 @@ func pose():
 			var sw := s * .14
 			rot("uaL", .16 + sw + up - a * 1.0 * (1.0 if side > 0 else .6) - lean * .6, .1, -.1); rot("uaR", .02 - sw + up - a * 1.0 - lean * .6, -.1, .1); rot("faL", -.15 - sw * .6 + a * .5, .12, 0); rot("faR", -.1 + sw * .6 + a * .5, -.12, 0)
 			sk.set_bone_pose_position(0, sk.get_bone_rest(0).origin + Vector3(0, -absf(c) * .03 * (3 if run else 1), 0))
+	blob.position.y = .035 - position.y; blob.transparency = clampf(position.y * .16 + r * .8, 0, .9)
 	flash()
 func die(head: bool):
 	dead = true; dt = 0.0; fl = 0.0; atk = 0.0; st = ""; rise = 0.0; pose(); side = 1.0 if randf() < .72 else -1.0
