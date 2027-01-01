@@ -8,7 +8,7 @@ var mode := "menu"; var foes: Array[Foe] = []; var dead: Array[Foe] = []; var ba
 # 玩家
 var pos := Vector3.ZERO; var vel := Vector3.ZERO; var yaw := 0.0; var pitch := 0.0; var ground := true; var hp := 100.0; var up := {}; var ammo := {}; var mag := {}; var gun := "pistol"; var cd := 0.0; var re := 0.0; var re_t := 1.0; var inv := 0.0; var gren := 5; var score := 0; var kills := 0; var heads := 0; var combo := 0; var combo_t := 0.0; var rec := 0.0; var bob := 0.0; var safe := 0.0; var swap := 0.0; var sway := Vector2.ZERO; var aim_r := Vector2.ZERO
 var wave := {n = 1, left = 0, t = 0.0, cap = 0, gap = 1.0, boss = "", end = 0.0}
-var shake := 0.0; var time := 0.0; var endless := false; var won := false; var check := {}; var best := {score = 0, wave = 0}; var sens := 1.0; var quality := 0; var sound := true; var music := true
+var shake := 0.0; var time := 0.0; var endless := false; var won := false; var check := {}; var best := {score = 0, wave = 0}; var sens := 1.0; var quality := 0; var sound := true; var music := true; var god := false
 # 觸控：點 = 射向該處；按住 = 連射；拖曳 = 轉視角；左下 = 搖桿
 var stick := {}; var look := {}; var tap := Vector2(-1, -1); var shot := 0.0
 var ft := 0.0; var fc := 0; var auto_scale := 1.0; var headless := DisplayServer.get_name() == "headless"
@@ -25,10 +25,10 @@ func _ready():
 # ---------- 存檔與設定 ----------
 func load_save():
 	var c := ConfigFile.new()
-	if c.load("user://save.cfg") == OK: check = c.get_value("g", "check", {}); best = c.get_value("g", "best", best); sens = c.get_value("s", "sens", 1.0); quality = c.get_value("s", "quality", 0); sound = c.get_value("s", "sound", true); music = c.get_value("s", "music", true)
+	if c.load("user://save.cfg") == OK: check = c.get_value("g", "check", {}); best = c.get_value("g", "best", best); sens = c.get_value("s", "sens", 1.0); quality = c.get_value("s", "quality", 0); sound = c.get_value("s", "sound", true); music = c.get_value("s", "music", true); god = c.get_value("s", "god", false)
 func save():
 	if headless: return
-	var c := ConfigFile.new(); c.set_value("g", "check", check); c.set_value("g", "best", best); c.set_value("s", "sens", sens); c.set_value("s", "quality", quality); c.set_value("s", "sound", sound); c.set_value("s", "music", music); c.save("user://save.cfg")
+	var c := ConfigFile.new(); c.set_value("g", "check", check); c.set_value("g", "best", best); c.set_value("s", "sens", sens); c.set_value("s", "quality", quality); c.set_value("s", "sound", sound); c.set_value("s", "music", music); c.set_value("s", "god", god); c.save("user://save.cfg")
 ## 0 自動、1 極致、2 省電
 func apply_quality():
 	var s := [auto_scale, 1.0, .6][quality] as float; var hi := s > .72
@@ -188,7 +188,7 @@ func boom(p: Vector3, r: float, d: float, ours := false):
 	for o in barrels: if o.fuse <= 0 and Vector2(o.x - p.x, o.z - p.z).length() < r: o.fuse = .18
 	if q < r * .8 and not (ours and q > 2.4): hurt_me(6, p)
 func hurt_me(d: float, from: Vector3):
-	if inv > 0 or mode != "play": return
+	if god or inv > 0 or mode != "play": return
 	hp -= d; inv = .8; safe = 0; combo = 0; shake = maxf(shake, .3); sfx.play("hurt"); vibrate(70); hud.hurt = 1.0; hud.dir_t = 1.0; hud.dir_a = atan2(-(from.x - pos.x), -(from.z - pos.z))
 	if hp <= 0: hp = 0; over()
 func fire():

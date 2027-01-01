@@ -22,4 +22,6 @@ func _ready():
 	for k in ["walker", "runner", "brute", "king"]: var z2 := g.spawn(k, randf_range(-1, 1), 6.5, true); z2.cd = 999
 	var low := 100.0
 	for i in 480: await get_tree().process_frame; low = minf(low, g.hp)
-	var near := g.foes.all(func(e): return Vector2(e.position.x - g.pos.x, e.position.z - g.pos.z).length() < 4); ok("殭屍貼身 8 秒不咬人（生命 %d）" % low, near and low == 100.0); print("TOUCH ", "ALL PASS" if bad == 0 else "%d FAILED" % bad); get_tree().quit(bad)
+	var near := g.foes.all(func(e): return Vector2(e.position.x - g.pos.x, e.position.z - g.pos.z).length() < 4); ok("殭屍貼身 8 秒不咬人（生命 %d）" % low, near and low == 100.0); g.inv = 0; g.hp = 50; g.safe = 0; g.pause(); g.hud.settings(func(): pass)
+	var w: Button = g.hud.panel.find_child("god", true, false); w.pressed.emit(); var on := w.text; g.resume(); g.hurt_me(30, Vector3.ZERO); var h1 := g.hp; g.pause(); g.hud.settings(func(): pass); w = g.hud.panel.find_children("god*", "Button", true, false).back(); w.pressed.emit(); g.resume(); g.hurt_me(30, Vector3.ZERO)
+	ok("無敵模式：開啟不扣血、關閉恢復扣血（%s，%d → %d）" % [on, h1, g.hp], h1 == 50 and g.hp == 20 and not g.god); print("TOUCH ", "ALL PASS" if bad == 0 else "%d FAILED" % bad); get_tree().quit(bad)

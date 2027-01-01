@@ -27,7 +27,7 @@ func _draw():
 	var hv := maxf(hurt, .32 + sin(g.time * 5) * .1 if g.mode == "play" and g.hp < g.max_hp() * .3 else 0.0); (vig.material as ShaderMaterial).set_shader_parameter("hurt", hv)
 	if g.mode != "play": return
 	safe_rect(); var W := size.x; var H := size.y; var x0 := ins.x; var x1 := W - ins.z; btn.clear()
-	bar(Rect2(x0 + 4, 20, 250, 20), g.hp / g.max_hp(), HOT); label(Vector2(x0 + 4, 66), "生命 %d / %d" % [ceili(g.hp), g.max_hp()], 19)
+	bar(Rect2(x0 + 4, 20, 250, 20), g.hp / g.max_hp(), GOLD if g.god else HOT); label(Vector2(x0 + 4, 66), "無敵模式" if g.god else "生命 %d / %d" % [ceili(g.hp), g.max_hp()], 19, GOLD if g.god else BONE)
 	radar(Vector2(x0 + 66, 146))
 	label(Vector2(W / 2, 40), "第 %d 關" % g.wave.n, 34, BONE, 1, big); var r: int = g.foes.size() + g.wave.left + (1 if g.wave.boss != "" else 0); label(Vector2(W / 2, 64), "剩下 %d 隻" % r if r else "清場完成", 18, BONE, 1)
 	var pr := Rect2(x1 - 58, 14, 58, 52); btn.pause = pr; draw_style_box(box(Color(DEEP, .8)), pr); for i in 2: draw_rect(Rect2(pr.position + Vector2(19 + i * 13, 15), Vector2(7, 22)), BONE)
@@ -112,7 +112,8 @@ func settings(back: Callable):
 	var q := but("畫質：" + ["自動", "極致", "省電"][g.quality], func(): pass); q.pressed.connect(func(): g.quality = (g.quality + 1) % 3; g.apply_quality(); q.text = "畫質：" + ["自動", "極致", "省電"][g.quality])
 	var a := but("音效：" + ("開" if g.sound else "關"), func(): pass); a.pressed.connect(func(): g.sound = not g.sound; g.apply_audio(); a.text = "音效：" + ("開" if g.sound else "關"))
 	var m := but("音樂：" + ("開" if g.music else "關"), func(): pass); m.pressed.connect(func(): g.music = not g.music; g.apply_audio(); m.text = "音樂：" + ("開" if g.music else "關"))
-	sheet([lab("設定", 66, big), row([lab("視角靈敏度", 22), s]), row([q, a, m]), row([but("完成", (func(): g.save(); back.call()), true)])])
+	var w := but("無敵模式：" + ("開" if g.god else "關"), func(): pass); w.name = "god"; w.pressed.connect(func(): g.god = not g.god; g.save(); w.text = "無敵模式：" + ("開" if g.god else "關"))
+	sheet([lab("設定", 66, big), row([lab("視角靈敏度", 22), s]), row([q, a, m]), row([w, lab("開啟後完全不會受傷", 20)]), row([but("完成", (func(): g.save(); back.call()), true)])])
 func cards():
 	var ks: Array = Data.UP.keys().filter(func(k): return g.lv(k) < Data.UP[k].max); ks.shuffle(); var cs := []; var t0 := Time.get_ticks_msec()
 	for k in ks.slice(0, 3):

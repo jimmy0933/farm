@@ -20,5 +20,5 @@ func _ready():
 	if w.is_empty() or "view" in w:
 		g.new_game({p = full}); g.wave.t = 99; g.gun = "shotgun"; g.clear_all(); g.yaw = 2.2; await snap("view", 5); g.gun = "pistol"; g.yaw = .75; await snap("view2", 5)
 	if w.is_empty() or "ui" in w:
-		g.set_mode("up"); await snap("cards", 4); g.kills = 91; g.set_mode("over"); g.hud.show_end(true); await snap("end", 5); g.menu(); g.hud.maps(); await snap("maps", 5); g.hud.settings(func(): pass); await snap("set", 5)
+		g.set_mode("up"); await snap("cards", 4); g.kills = 91; g.set_mode("over"); g.hud.show_end(true); await snap("end", 5); g.menu(); g.hud.maps(); await snap("maps", 5); g.god = true; g.hud.settings(func(): pass); await snap("set", 5)
 	get_tree().quit()
